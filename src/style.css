@@ -192,3 +192,9 @@ time {color:#c9593c; font-weight:750; white-space:nowrap}
   .site:not(.compact) {padding-inline:6px}
   .site:not(.compact)::after {display:none}
 }
+
+.byline:has(time[datetime*="T"]) {display:grid; gap:1px}
+.byline:has(time[datetime*="T"]) #location {border:0; padding:0}
+@media (max-width:380px) {
+  .byline time[datetime*="T"] {white-space:normal}
+}

@@ -38,10 +38,13 @@ function showText() {
     back.setAttribute('aria-label', $('#back b').textContent)
     if (stop) {
       action.querySelector('span').textContent = t[stop.action] ?? ''
+      for (const icon of action.querySelectorAll('[data-icon]')) {
+        icon.style.display = icon.dataset.icon === stop.action ? '' : 'none'
+      }
       $('#entry').textContent = stop.text[lang]
       $('#location').textContent = stop.place[lang]
-      $('time').dateTime = stop.date
-      $('time').textContent = formatDate(stop.date, lang)
+      $('time').dateTime = stop.time ? stop.date+'T'+stop.time+':00-10:00' : stop.date
+      $('time').textContent = formatDate(stop.date, lang, stop.time)
     } else {
       const index = islands.indexOf(island)
       for (const [selector, offset] of [['#prev', -1], ['#next', 1]]) {

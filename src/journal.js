@@ -77,6 +77,30 @@ export const stops = [
     photo: {targetY:.34, offset:[1.2,5,16], span:[1.135,.95]},
     action: 'pinch',
   },
+  {
+    id: 'kilauea-point',
+    island: 'kauai',
+    district: {zh:'基拉韦厄角', en:'Kīlauea Point'},
+    title: {zh:'灯塔下看鸟', en:'Birdwatching'},
+    place: {
+      zh:'Daniel K. Inouye Kīlauea Point Lighthouse',
+      en:'Daniel K. Inouye Kīlauea Point Lighthouse'
+    },
+    date: '2022-08-05',
+    time: '15:24',
+    text: {
+      zh:'我在看鸟，咦，鸟也在看我！',
+      en:'I’m watching the nēnē. Oh! The nēnē is watching me!'
+    },
+    model: './models/kilauea-point.glb',
+    miniature: './models/kilauea-point-mini.glb',
+    cover: './kilauea-point.webp',
+    position: [.392, -.677],
+    width: .166,
+    angle: 5,
+    photo: {targetY:.304, offset:[-1.7,6.635,18], span:[1.1,.906]},
+    action: 'watch',
+  },
 ]
 
 export const islandById = id => islands.find(i=>i.id===id)
