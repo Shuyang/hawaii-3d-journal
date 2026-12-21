@@ -1,5 +1,5 @@
 import {createMap} from './map.js'
-import {islands, readView, stopsOn} from './journal.js'
+import {islands, islandById, readView, stops, stopsOn} from './journal.js'
 import {copy,formatDate} from './i18n.js'
 
 const $ = selector => document.querySelector(selector)
@@ -7,6 +7,40 @@ const back = $('#back')
 const action = $('#scene-action')
 const map = createMap($('canvas'), $('#labels'), $('#status'), action)
 let lang = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'zh'
+
+// Use the same routes, captions and language switch when WebGL 2 is disabled.
+function showAlbum(island, stop, t) {
+  const labels = $('#labels')
+  labels.replaceChildren()
+  $('#hint').textContent = t.stills
+  if (stop) {
+    const photo = new Image()
+    if (stop.cover) photo.src = stop.cover
+    photo.alt = stop.title[lang]
+    labels.append(photo)
+    return
+  }
+  const entries = island ? stopsOn(island.id) : stops
+  if (island) {
+    $('#back b').textContent = t.album
+    back.setAttribute('aria-label', t.album)
+    $('#island-nav p').textContent = entries.length ? '' : island.description[lang]
+  }
+  for (const entry of entries) {
+    const link = document.createElement('a')
+    link.href = '#/' + entry.island + '/' + entry.id
+    if (entry.cover) {
+      const photo = new Image()
+      photo.src = entry.cover
+      photo.alt = ''
+      link.append(photo)
+    }
+    const place = document.createElement('small')
+    place.textContent = islandById(entry.island).name[lang]
+    link.append(place,entry.title[lang])
+    labels.append(link)
+  }
+}
 
 function showText() {
   const {island, stop} = readView(location.hash)
@@ -56,7 +90,8 @@ function showText() {
       $('#island-nav p').textContent = stopsOn(island.id).length ? t.pan : island.description[lang]
     }
   }
-  map.translate(lang)
+  if (map) map.translate(lang)
+  else showAlbum(island,stop,t)
 }
 
 function syncLanguage() {
@@ -74,16 +109,21 @@ function navigate() {
   lastHash = location.hash
   showText()
   const {island,stop}=readView(location.hash)
-  map.view(island,stop)
+  map?.view(island,stop)
 }
 $('#language').onclick=()=>{
   lang=lang==='zh'?'en':'zh'
   syncLanguage()
   showText()
 }
-$('#plus').onclick = () => map.zoom(1.3)
-$('#minus').onclick = () => map.zoom(1/1.3)
-$('#home').onclick = map.reset
+if (map) {
+  $('#plus').onclick = () => map.zoom(1.3)
+  $('#minus').onclick = () => map.zoom(1/1.3)
+  $('#home').onclick = map.reset
+} else {
+  $('canvas').hidden = $('nav').hidden = true
+  document.body.classList.add('album')
+}
 // Traversing entries with a different query string can skip hashchange.
 window.addEventListener('popstate', navigate)
 window.addEventListener('hashchange', navigate)

@@ -2,7 +2,16 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {islands, stops, islandById, stopsOn, readView} from '../src/journal.js'
 import {copy, formatDate} from '../src/i18n.js'
+import {createMap} from '../src/map.js'
 import {existsSync, readFileSync} from 'node:fs'
+
+test('a browser without WebGL can fall back to the published photos', () => {
+  const canvas = {getContext: () => null}
+  assert.equal(createMap(canvas), null)
+  for (const stop of stops) {
+    assert.ok(stop.cover && existsSync('public/' + stop.cover), stop.id)
+  }
+})
 
 test('the eight islands and all scene links resolve unambiguously', () => {
   assert.equal(islands.length, 8)

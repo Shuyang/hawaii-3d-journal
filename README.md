@@ -1,6 +1,8 @@
 # 夏威夷漫游记 · Hawaiʻi Journal 🌺
 
-[English](#english)
+[在线游记](https://shuyangl.com/hawaii-3d-journal/) · [灯塔下看鸟](https://shuyangl.com/hawaii-3d-journal/#/kauai/kilauea-point) · [English](#english)
+
+GitHub Pages 从 `gh-pages` 分支的根目录发布静态网站。源码保存在 `main`。浏览器无法启用 WebGL 2 时，会自动使用照片浏览模式。
 
 点欧胡岛上的爱心岛名或岛屿本身，选择「海边放空中」「小茶店」或「螃蟹大餐」。打开螃蟹大餐的拍立得后，点「夹一夹」就能看两人学螃蟹挥钳。单岛上拖动可以平移，右键拖动可以旋转。拍立得的照片区域支持拖动旋转、右键或双指平移、滚轮或双指缩放。指南针恢复默认视角，返回按钮和 Esc 回到上一级。右上角的 **EN / 中文** 随时切换语言。
 
@@ -37,6 +39,10 @@ npm run dev
 直接访问欧胡岛可在网址后加 `#/oahu`。英文版海滩场景的链接后缀是 `?lang=en#/oahu/reef-beach`。
 
 ## English
+
+[Live journal](https://shuyangl.com/hawaii-3d-journal/?lang=en) · [Birdwatching](https://shuyangl.com/hawaii-3d-journal/?lang=en#/kauai/kilauea-point)
+
+GitHub Pages serves the built site from the root of `gh-pages`. The source lives on `main`. Browsers without WebGL 2 can browse the journal as a photo album.
 
 Choose Oʻahu on the map, then select Beach Mode, Tea Shop or Crab Feast. Tap **Snap claws** on the Crab Feast print to replay the gesture. Drag to pan on the island or rotate the scene inside the instant print. Right-drag or use two fingers to pan the photo. Scroll or pinch to zoom and use the compass to reset the view. Go back one level with the back button or Esc. Switch languages with **EN / 中文** at the top right.
 

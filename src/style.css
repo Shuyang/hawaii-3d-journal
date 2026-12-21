@@ -198,3 +198,26 @@ time {color:#c9593c; font-weight:750; white-space:nowrap}
 @media (max-width:380px) {
   .byline time[datetime*="T"] {white-space:normal}
 }
+
+/* Keep the prints readable when the browser cannot create a 3D canvas. */
+.album #labels {pointer-events:auto}
+.album:not([data-level=scene]) #labels {
+  inset:max(15dvh,82px) 0 15dvh;
+  display:flex; flex-wrap:wrap; align-content:safe center; justify-content:center;
+  gap:clamp(14px,2vw,32px); padding:18px 4%; overflow:auto;
+}
+.album #labels a {
+  width:min(21vw,320px); padding:clamp(8px,1vw,15px); padding-bottom:1.2em;
+  background:var(--paper); border-radius:4px; box-shadow:var(--shadow);
+  font-size:clamp(15px,1.5vw,21px);
+}
+.album #labels a:nth-child(odd) {rotate:-2deg}
+.album #labels a:nth-child(even) {rotate:2deg}
+.album #labels a:hover {transform:translateY(-6px)}
+.album #labels small {margin:1em 0 .25em; color:var(--blue)}
+.album #labels img {display:block; width:100%; aspect-ratio:1.25; object-fit:cover}
+.album #labels > img {height:100%; object-fit:contain}
+.album #hint, .album #island-nav {left:50%; white-space:normal; width:max-content; max-width:88%}
+@media(max-width:900px) {
+  .album #labels a {width:min(40vw,260px)}
+}

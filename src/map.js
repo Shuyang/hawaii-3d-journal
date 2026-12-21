@@ -28,7 +28,9 @@ function batch(group) {
 }
 
 export function createMap(canvas,labels,status,actionButton) {
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+  const context=canvas.getContext('webgl2',{alpha:true,antialias:true})
+  if(!context) return null
+  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true})
   const scene=new T.Scene()
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,160)
   const controls=new OrbitControls(camera,canvas)
