@@ -38,6 +38,27 @@ export const stops = [
     width: 0.175,
     angle: -14,
   },
+  {
+    id: 'waikiki-tea',
+    island: 'oahu',
+    district: {zh:'威基基', en:'Waikīkī'},
+    title: {zh:'小茶店', en:'Tea Shop'},
+    place: {
+      zh:'Beach Walk 街上的 Waikiki Tea',
+      en:'Waikiki Tea on Beach Walk'
+    },
+    date: '2026-12-19',
+    text: {
+      zh:'一边是圆滚滚的大树，一边是高高的椰子树，中间刚好夹着一家小茶店。把它做成模型后，我最喜欢看二楼的窗户一扇扇亮起来。',
+      en:'A round, leafy tree on one side, a tall palm on the other, and a little tea shop tucked between them. My favorite part of making the miniature was watching the upstairs windows light up one by one.'
+    },
+    model: './models/waikiki-tea.glb',
+    miniature: './models/waikiki-tea-mini.glb',
+    cover: './waikiki-tea.webp',
+    position: [0.29, 0.14],
+    width: 0.145,
+    angle: -12,
+  },
 ]
 
 export const islandById = id => islands.find(i=>i.id===id)

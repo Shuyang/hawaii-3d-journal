@@ -35,3 +35,21 @@ test('the Waikīkī miniature sits on island sand and only contains the foregrou
     assert.ok(!names.has(name), name)
   }
 })
+
+test('Waikiki Tea sits inland from the beach and keeps both trees without the plinth', () => {
+  const {sites} = islandPlan('oahu', stopsOn('oahu'))
+  const tea = sites.find(s => s.stop.id === 'waikiki-tea')
+  const beach = sites.find(s => s.stop.id === 'reef-beach')
+  assert.ok(tea.point.y < beach.point.y)
+  assert.ok(tea.point.distanceTo(beach.point) > (tea.size + beach.size) / 2)
+  const full = readFileSync('public/' + tea.stop.model)
+  const mini = readFileSync('public/' + tea.stop.miniature)
+  assert.ok(mini.length < full.length)
+  for (const file of [full, mini]) {
+    const {nodes} = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
+    const names = new Set(nodes.map(node => node.name))
+    for (const name of ['Tea house', 'Shade tree', 'Coconut palm']) assert.ok(names.has(name), name)
+    assert.equal(names.has('Island'), file === full)
+    assert.ok(!names.has('Studio'))
+  }
+})
