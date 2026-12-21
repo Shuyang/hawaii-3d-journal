@@ -163,3 +163,32 @@ time {color:#c9593c; font-weight:750; white-space:nowrap}
   [data-level=scene] .brand svg {display:none}
   #entry {min-height:1.48em}
 }
+
+/* Keep the animation button on the paper, outside the draggable photo. */
+#summary:has(#scene-action:not([hidden])) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px;
+  align-items:center; padding-right:1.5%;
+}
+#scene-action {
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; padding:0 16px; border-radius:24px;
+  color:#fffdf6; background:#c93f2e; box-shadow:0 3px 0 #983429;
+  white-space:nowrap; font-size:1rem; touch-action:manipulation;
+}
+#scene-action:active, #scene-action.playing {transform:translateY(2px); box-shadow:0 1px 0 #983429}
+#scene-action.playing svg {transform:rotate(-12deg)}
+#scene-action:not([hidden]) ~ .doodle {display:none}
+#scene-action:not([hidden]) ~ #entry {grid-column:1/-1; min-height:0}
+@media (max-width:760px),(max-height:560px) {
+  #scene-action {min-height:40px; padding:0 11px; gap:5px; font-size:.875rem}
+  #scene-action svg {width:23px}
+}
+@media (min-width:641px) and (max-width:970px), (max-height:720px) {
+  #summary:has(#scene-action:not([hidden])) .byline {display:grid; gap:0}
+  #summary:has(#scene-action:not([hidden])) #location {border:0; padding:0}
+}
+.site.above {translate:-50% -100%}
+@media (max-width:480px) {
+  .site:not(.compact) {padding-inline:6px}
+  .site:not(.compact)::after {display:none}
+}

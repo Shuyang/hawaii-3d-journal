@@ -4,7 +4,8 @@ import {copy,formatDate} from './i18n.js'
 
 const $ = selector => document.querySelector(selector)
 const back = $('#back')
-const map = createMap($('canvas'), $('#labels'), $('#status'))
+const action = $('#scene-action')
+const map = createMap($('canvas'), $('#labels'), $('#status'), action)
 let lang = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'zh'
 
 function showText() {
@@ -36,6 +37,7 @@ function showText() {
     $('#back b').textContent = stop ? island.name[lang] : t.map
     back.setAttribute('aria-label', $('#back b').textContent)
     if (stop) {
+      action.querySelector('span').textContent = t[stop.action] ?? ''
       $('#entry').textContent = stop.text[lang]
       $('#location').textContent = stop.place[lang]
       $('time').dateTime = stop.date

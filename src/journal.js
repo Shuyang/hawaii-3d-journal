@@ -59,6 +59,24 @@ export const stops = [
     width: 0.145,
     angle: -12,
   },
+  {
+    id: 'cajun-crab',
+    island: 'oahu',
+    district: {zh:'威基基', en:'Waikīkī'},
+    title: {zh:'螃蟹大餐', en:'Crab Feast'},
+    place: {zh:'Cajun Crab Waikiki', en:'Cajun Crab Waikiki'},
+    date: '2026-12-20',
+    // Keep the pun printed on the bibs in the original language.
+    text: {zh:"I'm too cute to be crabby!", en:"I'm too cute to be crabby!"},
+    model: './models/cajun-crab.glb',
+    miniature: './models/cajun-crab-mini.glb',
+    cover: './cajun-crab.webp',
+    position: [-.255, .085],
+    width: .158,
+    angle: 11,
+    photo: {targetY:.34, offset:[1.2,5,16], span:[1.135,.95]},
+    action: 'pinch',
+  },
 ]
 
 export const islandById = id => islands.find(i=>i.id===id)

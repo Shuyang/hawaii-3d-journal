@@ -26,7 +26,7 @@ function batch(group) {
   }
 }
 
-export function createMap(canvas,labels,status) {
+export function createMap(canvas,labels,status,actionButton) {
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
   const scene=new T.Scene()
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,160)
@@ -246,7 +246,26 @@ export function createMap(canvas,labels,status) {
     base.position.y=root===closeup ? -.012 : .002
     if(root!==closeup)base.scale.set(1.08,.79,1)
     base.raycast=()=>{}
-    root.clear().add(base,model.clone())
+    const instance=model.clone()
+    root.clear().add(base,instance)
+    if(root===closeup && selected.action && instance.animations.length){
+      const mixer=new T.AnimationMixer(instance)
+      const action=mixer.clipAction(instance.animations[0]).setLoop(T.LoopOnce,1)
+      actionButton.hidden=false
+      actionButton.onclick=()=>{
+        cancelAnimationFrame(motion)
+        action.reset().play()
+        actionButton.classList.add('playing')
+        const start=performance.now()
+        function tick(now){
+          mixer.setTime((now-start)/1000)
+          render()
+          if(action.isRunning())motion=requestAnimationFrame(tick)
+          else actionButton.classList.remove('playing')
+        }
+        tick(start)
+      }
+    }
   }
   const closeup=new T.Group()
   scene.add(closeup)
@@ -265,7 +284,10 @@ export function createMap(canvas,labels,status) {
       const angle=controls.getAzimuthalAngle()
       for(const {link,anchor} of active.sites){
         const facing=angle-anchor.rotation.y
-        position(link,anchor,.39*Math.sin(facing),0,.39*Math.cos(facing))
+        // On narrow screens, keep the inland labels clear of the beach below.
+        const above=link.classList.contains('above')
+        const distance=above ? -.46 : .39
+        position(link,anchor,distance*Math.sin(facing),above ? .62 : 0,distance*Math.cos(facing))
       }
     }else{
       const angle=controls.getAzimuthalAngle()
@@ -373,10 +395,17 @@ export function createMap(canvas,labels,status) {
         scene.add(entry.detail)
       }
       if(entry.detail)entry.detail.visible=exploring&&entry===active
-      for(const {link} of entry.sites)link.hidden=!exploring||entry!==active
+      for(const {link,anchor} of entry.sites){
+        link.hidden=!exploring||entry!==active
+        link.classList.toggle('above',width<760 && entry.sites.length===3 && anchor.position.y>.21)
+      }
     }
   }
-  let islandCamera
+  let islandCamera, motion
+  function photoSpan(ratio) {
+    const [width,height]=selected.photo?.span ?? [1.095,.866]
+    return Math.max(width,height*ratio)
+  }
   function reset(animate=false,restore=false){
     cancelAnimationFrame(frame)
     controls.enabled=false
@@ -386,9 +415,9 @@ export function createMap(canvas,labels,status) {
     const offset=new T.Vector3(0,21,14)
     let span=Math.max(tall?11:18.7,(tall?20:12.6)*ratio)
     if(selected){
-      target.set(0,.183,0)
-      offset.set(6,10,15)
-      span=Math.max(1.095,.866*ratio)
+      target.set(0,selected.photo?.targetY ?? .183,0)
+      offset.fromArray(selected.photo?.offset ?? [6,10,15])
+      span=photoSpan(ratio)
     }else if(active){
       const {center,size}=active.plan
       target.set(center.x,.22,center.y+.25)
@@ -444,6 +473,10 @@ export function createMap(canvas,labels,status) {
     if(!island || previous?.i!==island)islandCamera=undefined
     active=entries.find(e=>e.i===island)
     selected=stop
+    cancelAnimationFrame(motion)
+    actionButton.hidden=true
+    actionButton.onclick=null
+    actionButton.classList.remove('playing')
     closeup.clear()
     const sites=active?.sites.filter(s=>stop ? s.stop===stop : !s.anchor.children.length)??[]
     notice(sites.length?'loading':'')
@@ -475,7 +508,7 @@ export function createMap(canvas,labels,status) {
     // Reflow the paper caption without losing the rotation, pan or zoom.
     layout()
     const ratio=width/height
-    camera.right=Math.max(1.095,.866*ratio)/2
+    camera.right=photoSpan(ratio)/2
     camera.left=-camera.right
     camera.top=camera.right/ratio
     camera.bottom=-camera.top
