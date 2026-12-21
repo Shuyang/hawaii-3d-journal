@@ -44,7 +44,7 @@ test('the printed scene animates the girl, two nēnē and the flying bird, then 
   const photo = template.clone()
   const mixer = new AnimationMixer(photo)
   const [clip] = photo.animations
-  const names = ['Birdwatcher','Pip_nod','Scout_nod','Bank_left','Bank_right']
+  const names = ['Birdwatcher','Ponytail_sway','Pip_nod','Scout_nod','Bank_left','Bank_right']
   const turn = name => photo.getObjectByName(name).quaternion.angleTo(template.getObjectByName(name).quaternion)
   mixer.clipAction(clip).setLoop(LoopOnce, 1).play()
   const angles = names.map(() => 0)
