@@ -16,6 +16,7 @@ async function load(path) {
 }
 
 test('the lighthouse print shows the local time in Kauaʻi in both languages', () => {
+  assert.equal(stop.text.zh, '我在看Nēnē，咦，Nēnē也在看我！')
   assert.equal(stop.place.en, 'Daniel K. Inouye Kīlauea Point Lighthouse')
   assert.equal(formatDate(stop.date, 'zh', stop.time), '2022年8月5日 · 下午3:24')
   assert.equal(formatDate(stop.date, 'en', stop.time), 'August 5, 2022 · 3:24 PM')
@@ -33,6 +34,11 @@ test('the miniature sits on the north shore without water or a plinth', async ()
   for (const name of ['Low_ponytail', 'Whitewashed_tower', 'Webbed_foot']) {
     assert.ok(scene.getObjectByName(name), name)
   }
+  // Removing the bluff must also remove the original elevation of each subject.
+  for (const name of ['Whitewashed_tower', 'Cloud_sole', 'Webbed_foot', 'Webbed_foot002']) {
+    const part = scene.getObjectByName(name)
+    assert.ok(Math.abs(new Box3().setFromObject(part, true).min.y) < .025, name)
+  }
   for (const name of ['Pacific','Grassy_bluff','Surf','Sea_breeze']) {
     assert.ok(!scene.getObjectByName(name), name)
   }
@@ -40,6 +46,12 @@ test('the miniature sits on the north shore without water or a plinth', async ()
 
 test('the printed scene animates the girl, two nēnē and the flying bird, then returns to rest', async () => {
   const {scene, animations} = await load(stop.model)
+  const bluff = scene.getObjectByName('Grassy_bluff')
+  assert.ok(bluff.geometry.hasAttribute('color'))
+  scene.updateMatrixWorld()
+  const baseOf = name => new Box3().setFromObject(scene.getObjectByName(name), true).min.y
+  assert.ok(baseOf('Whitewashed_tower') > baseOf('Cloud_sole'))
+  assert.ok(baseOf('Cloud_sole') > baseOf('Webbed_foot'))
   const template = normalize(scene, animations)
   const photo = template.clone()
   const mixer = new AnimationMixer(photo)

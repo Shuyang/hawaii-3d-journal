@@ -89,8 +89,8 @@ export const stops = [
     date: '2022-08-05',
     time: '15:24',
     text: {
-      zh:'我在看鸟，咦，鸟也在看我！',
-      en:'I’m watching the nēnē. Oh! The nēnē is watching me!'
+      zh:'我在看Nēnē，咦，Nēnē也在看我！',
+      en:'I’m watching the Nēnē. Oh! The Nēnē is watching me!'
     },
     model: './models/kilauea-point.glb',
     miniature: './models/kilauea-point-mini.glb',
@@ -98,7 +98,7 @@ export const stops = [
     position: [.392, -.677],
     width: .166,
     angle: 5,
-    photo: {targetY:.304, offset:[-1.7,6.635,18], span:[1.1,.906]},
+    photo: {targetY:.33, offset:[-1.7,6.635,18], span:[1.105,.956]},
     action: 'watch',
   },
 ]

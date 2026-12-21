@@ -10,6 +10,10 @@ scene.frame_set(1)
 
 # Use only the four grounded subjects. Neither the sky nor shore rotates with them.
 roots = ['Little explorer', 'Nene Scout', 'Nene Pip', 'Kīlauea Point']
+# The four root pivots follow the slope in the print. The island has level ground.
+for name in roots:
+    scene.objects[name].location.z = 0
+bpy.context.view_layer.update()
 details = {'Butterfly', 'Vent', 'Clog blossom', 'Clog blossom center', 'Caption',
            'Warp', 'Woven stripe', 'Nostril', 'Neck flute', 'Louver', 'Legend',
            'Standing seam', 'Fresnel prism', 'Brim stitching', 'Highlight', 'Tentacle'}
