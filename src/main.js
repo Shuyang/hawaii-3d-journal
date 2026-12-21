@@ -1,92 +1,88 @@
 import {createMap} from './map.js'
-import {islands,islandById,sample,parseJournal} from './journal.js'
-import {showModel} from './model.js'
+import {islands, readView, stopsOn} from './journal.js'
+import {copy,formatDate} from './i18n.js'
 
 const $ = selector => document.querySelector(selector)
-const details=$('#details'), scene=$('#scene'), panel=$('#panel')
-const key='aloha.journal.v1'
-let data=parseJournal(null)
-try { data=parseJournal(localStorage.getItem(key)) } catch { /* storage unavailable */ }
-function save(next){
-  try { localStorage.setItem(key, JSON.stringify(next)) }
-  catch { alert('浏览器无法保存，请允许本地存储后重试。'); return false }
-  data=next
-  refresh()
-  return true
-}
-function refresh(){
-  const id=data.beach??sample
-  map.refresh(id,data.notes)
-  $('#where').textContent=$('#located').textContent=(data.beach?'':'示例 · ')+islandById(id).name
-}
-function openScene(){
-  details.close()
-  scene.showModal()
-  showModel()
-}
-function showPanel(){
-  if(!details.open)details.showModal()
-}
-function button(text,fn,style='item'){
-  const el=document.createElement('button')
-  el.className=style
-  el.textContent=text
-  el.onclick=fn
-  panel.append(el)
-  return el
-}
-function choose(id){
-  const i=islandById(id)
-  panel.innerHTML='<small>'+i.en+'</small><h2>'+i.name+'</h2><p>'+i.description+'</p>'
-  if((data.beach??sample)===id)button('海边放空中 · 3D'+(data.beach?'':'（示例）')+' ↗',openScene)
-  data.notes.forEach((n,index)=>{
-    if(n.island!==id)return
-    const row=button(n.title,()=>edit(id,index))
-    const note=document.createElement('small')
-    note.textContent=n.text
-    row.append(note)
-  })
-  button('＋ 记一站',()=>edit(id),'action')
-  showPanel()
-}
-function edit(id,index=null,relocate=false){
-  const old=data.notes[index]
-  const title=relocate?'海边放空中':old?'编辑这一站':'记一站'
-  panel.innerHTML='<small>ISLAND JOURNAL</small><h2>'+title+'</h2>'+
-    '<form><label>所在岛屿<select name="island"></select></label>'+
-    (relocate?'':'<label>地点<input name="title" maxlength="56" placeholder="地点或回忆的名字" required></label>'+
-    '<label>游记<textarea rows="4" name="text" maxlength="1200" placeholder="记下当时的心情…"></textarea></label>')+
-    '<small>仅保存在当前浏览器</small><button class="action">保存</button></form>'
-  const form=$('form')
-  for(const i of islands)form.elements.island.add(new Option(i.name,i.id,false,i.id===id))
-  if(old){
-    form.elements.title.value=old.title
-    form.elements.text.value=old.text
-    button('删除这一站',()=>{
-      if(confirm('删除这条游记？') && save({...data,notes:data.notes.filter((_,j)=>j!==index)}))choose(id)
-    },'delete')
+const back = $('#back')
+const map = createMap($('canvas'), $('#labels'), $('#status'))
+let lang = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'zh'
+
+function showText() {
+  const {island, stop} = readView(location.hash)
+  const t = copy[lang]
+  const level = stop ? 'scene' : island ? 'island' : 'map'
+  document.body.dataset.level = level
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+  $('#language').textContent = lang === 'zh' ? 'EN' : '中文'
+  for (const [selector,key] of Object.entries({
+    '#language':'language', '#map':'title', canvas:'rotate', nav:'tools', '#island-nav':'islands',
+    '#prev':'prev','#next':'next','#plus':'plus','#minus':'minus','#home':'reset'
+  })) {
+    $(selector).setAttribute('aria-label',t[key])
+    if(selector==='#home') $('#home').title=t.reset
   }
-  form.onsubmit=e=>{
-    e.preventDefault()
-    const n=Object.fromEntries(new FormData(form))
-    if(relocate){
-      if(save({...data,beach:n.island}))details.close()
-      return
+  $('h1').textContent = stop?.title[lang] ?? island?.name[lang] ?? t.title
+  $('.brand small').textContent = stop
+    ? [island.name[lang], stop.district[lang]].filter(Boolean).join(' · ')
+    : island && lang==='zh' ? 'Hawaiʻi · ' + island.name.en : 'Aloha · Hawaiʻi'
+  document.title = $('h1').textContent + ' · Aloha'
+  back.hidden = !island
+  $('#summary').hidden = !stop
+  $('#island-nav').hidden = level !== 'island'
+  $('#hint').hidden = !!island
+  $('#hint').textContent=t.hint
+  if (island) {
+    back.href = stop ? '#/' + island.id : '#/'
+    $('#back b').textContent = stop ? island.name[lang] : t.map
+    back.setAttribute('aria-label', $('#back b').textContent)
+    if (stop) {
+      $('#entry').textContent = stop.text[lang]
+      $('#location').textContent = stop.place[lang]
+      $('time').dateTime = stop.date
+      $('time').textContent = formatDate(stop.date, lang)
+    } else {
+      const index = islands.indexOf(island)
+      for (const [selector, offset] of [['#prev', -1], ['#next', 1]]) {
+        const target = islands[(index + offset + islands.length) % islands.length]
+        $(selector).href = '#/' + target.id
+        $(selector).title = target.name[lang]
+      }
+      $('#island-nav b').textContent = stopsOn(island.id).length ? t.explore : island.name.en
+      $('#island-nav p').textContent = island.description[lang]
     }
-    n.title=n.title.trim()
-    if(!n.title){ form.elements.title.focus();return }
-    const notes=[...data.notes]
-    notes[index??notes.length]=n
-    if(save({...data,notes}))choose(n.island)
   }
-  showPanel()
+  map.translate(lang)
 }
-const map=createMap($('canvas'),$('#labels'),choose,openScene)
-refresh()
-$('#open').onclick=openScene
-$('#change').onclick=()=>{scene.close();edit(data.beach??sample,null,true)}
-$('#add').onclick=()=>edit(data.beach??sample)
-$('#plus').onclick=()=>map.zoom(1.3)
-$('#minus').onclick=()=>map.zoom(1/1.3)
-$('#home').onclick=map.home
-document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+
+function syncLanguage() {
+  // Keep the chosen language on older history entries as well.
+  const url = new URL(location.href)
+  if (url.protocol === 'file:' || (url.searchParams.get('lang') ?? 'zh') === lang) return
+  url.searchParams.set('lang', lang)
+  history.replaceState(null, '', url)
+}
+
+let lastHash
+function navigate() {
+  syncLanguage()
+  if (location.hash === lastHash) return
+  lastHash = location.hash
+  showText()
+  const {island,stop}=readView(location.hash)
+  map.view(island,stop)
+}
+$('#language').onclick=()=>{
+  lang=lang==='zh'?'en':'zh'
+  syncLanguage()
+  showText()
+}
+$('#plus').onclick = () => map.zoom(1.3)
+$('#minus').onclick = () => map.zoom(1/1.3)
+$('#home').onclick = map.reset
+// Traversing entries with a different query string can skip hashchange.
+window.addEventListener('popstate', navigate)
+window.addEventListener('hashchange', navigate)
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !back.hidden) back.click()
+})
+navigate()

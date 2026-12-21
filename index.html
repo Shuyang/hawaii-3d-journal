@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#8cdbed">
-  <title>夏威夷漫游记 · Aloha</title>
+  <title>Aloha</title>
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -22,32 +22,25 @@
       </svg>
       <div><small>ALOHA &nbsp; · &nbsp; HAWAIʻI</small><h1>夏威夷漫游记</h1></div>
     </div>
-    <button id="add" class="action"><span>＋</span> 记一站</button>
+    <div class="actions"><button id="language" type="button"></button>
+    <a id="back" hidden href="#" aria-label="返回上一级"><span>←</span> <b></b></a></div>
   </header>
-  <section id="postcard" aria-label="游记">
-    <button id="open" aria-label="打开海边放空中的三维模型">
-      <img src="./seaside.webp" alt="树荫下躺在条纹浴巾上看手机的男生">
-      <span><small id="where"></small><b>海边放空中</b></span>
-      <i>↗</i>
-    </button>
-  </section>
+  <aside id="summary" hidden>
+    <p id="entry"></p>
+    <div class="byline"><time></time><span id="location"></span></div>
+  </aside>
+  <footer id="island-nav" hidden aria-label="切换岛屿">
+    <a id="prev" aria-label="上一座岛">‹</a>
+    <div><b></b><p></p></div>
+    <a id="next" aria-label="下一座岛">›</a>
+  </footer>
+  <p id="status" role="status"></p>
   <nav aria-label="地图工具">
     <button id="plus" aria-label="放大">＋</button>
     <button id="minus" aria-label="缩小">−</button>
     <button id="home" aria-label="恢复全景" title="恢复全景"><svg viewBox="0 0 24 24" width="25" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M15 8l-2 5-5 3 3-6z" fill="currentColor"/></svg></button>
   </nav>
-  <p id="hint">拖动旋转 · 双指或滚轮缩放 · 点岛屿查看游记</p>
-  <dialog id="details">
-    <button class="close" aria-label="关闭">×</button>
-    <div id="panel"></div>
-  </dialog>
-  <dialog id="scene">
-    <button class="close" aria-label="返回地图">×</button>
-    <div class="caption"><small id="located"></small><h2>海边放空中</h2></div>
-    <div id="viewport"></div>
-    <p id="status" role="status"></p>
-    <button id="change">修改所在岛屿</button>
-  </dialog>
+  <p id="hint">点岛屿放大 · 拖动旋转 · 双指或滚轮缩放</p>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

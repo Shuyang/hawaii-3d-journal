@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {islands} from './journal.js'
+import {islands, stopsOn} from './journal.js'
+import {copy} from './i18n.js'
+import {loadModel} from './model.js'
 
 // Batch the little details by colour to keep the map light on phones.
 function batch(group) {
@@ -23,7 +25,7 @@ function batch(group) {
   }
 }
 
-export function createMap(canvas,labels,choose,open) {
+export function createMap(canvas,labels,status) {
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
   const scene=new T.Scene()
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,160)
@@ -76,13 +78,19 @@ export function createMap(canvas,labels,choose,open) {
   function terrain(g,i) {
     const {id,rx,rz}=i
     const outline=[]
+    // A hand-smoothed Oʻahu silhouette, from Kaʻena Point clockwise.
+    const oahu = [[-1.12,-.59],[-.48,-.67],[-.03,-1.08],[.11,-.98],[.31,-.68],
+      [.48,-.39],[.44,-.16],[.62,-.19],[.77,.18],[1.05,.49],[.98,.69],[.71,.66],
+      [.43,.87],[.2,.74],[-.1,.64],[-.2,.47],[-.29,.57],[-.74,.59],[-.86,.16],[-1.08,-.27]]
+    const coast=new T.CatmullRomCurve3(oahu.map(([x,z])=>new T.Vector3(x,0,z)),true)
+
     for(let j=0;j<72;j++){
       const a=j*Math.PI/36
       const r=1+.084*Math.sin(3*a+rx*3)+.047*Math.cos(5*a)+.024*Math.sin(9*a+rz)
       let x=r*Math.cos(a)*rx,z=r*Math.sin(a)*rz
       if(id==='niihau')x-=z*.43
       if(id==='maui')z=z*(1-.62*Math.exp(-((x+.42)**2)/.21))+.31*x
-      if(id==='oahu')z+=.38*x
+      if(id==='oahu'){const p=coast.getPoint(j/72); x=p.x*rx; z=p.z*rz}
       if(id==='hawaii')x+=z*.2
       if(id==='molokai')z+=x*.1
       outline.push([x,z])
@@ -100,12 +108,37 @@ export function createMap(canvas,labels,choose,open) {
     layer(0x98d45d,.129,.865,.127)
     const large=rx>1&&rz>.7
     const big=id==='hawaii'
-    if(large){
+    if(id==='oahu') {
+      // Keep the south shore clear for the beach diorama.
+      mountain(g,-.83,-.258,.45,false)
+      mountain(g,-.55,-.14,.37,false)
+      mountain(g,-.15,-.637,.45,false)
+      mountain(g,.18,-.438,.37,false)
+      mountain(g,.49,-.105,.312,false)
+      mountain(g,.786,.22,.3,false)
+      cottage(g,-.735,.273,.63)
+      cottage(g,-.972,.184,.44)
+    } else if(large){
       mountain(g,-.25*rx,-.13*rz,.51*rz,false)
       mountain(g,.22*rx,.07*rz,.58*rz,big)
       if(big)for(let a=0;a<4;a++)ball(g,0xfff8e9,.22*rx+.089*a,1.58+a*.19,.07*rz,.1+.036*a)
     }
     // Leave space on the south shore for a house, or a patch of flowers.
+    if(id==='oahu'){
+      for(const [x,z] of [[-1.10,-.34],[-1.04,-.17],[-.5,-.58],[-.58,-.445],[-.11,-.93],[.084,-.822],[.342,-.575],[.585,.12],[.967,.32],[1.108,.527],[-.532,.266],[-.37,.16],[-.236,-.18],[.012,-.175]]) {
+        tree(g,x,z,.46+rand()*.26)
+      }
+      for(let j=0;j<15;j++){
+        const t=j/14
+        ball(g,0xffe2a2,-.64+.975*t,.315,.327-.325*Math.sin(t*2.62),.028,.009,.023)
+      }
+      for(let k=0;k<20;k++){
+        const x=rand()*.65-.995,z=.39+.13*rand()
+        ball(g,k%3?0xfff1ad:0xff7a55,x,.329,z,.021)
+      }
+      batch(g)
+      return
+    }
     const trees=large ? 12 : 5
     for(let j=0;j<trees;j++){
       const a=2*Math.PI*j/trees+(rand()-.5)*.22
@@ -114,10 +147,10 @@ export function createMap(canvas,labels,choose,open) {
       if(id==='maui' && x<0 && x>-.94)continue
       tree(g,x,z+(['oahu','maui'].includes(id)?.35*x:0),(.46+rand()*.72)*Math.min(1,rz))
     }
-    if(id==='oahu'||big)cottage(g,.025,.56*rz,big?1.1:.95)
+    if(big)cottage(g,.025,.56*rz,big?1.1:.95)
     if(large)for(let j=0;j<9;j++){
       const x=(rand()-.5)*.77*rx
-      if((big||id==='oahu')&&Math.abs(x)<.24)continue
+      if(big&&Math.abs(x)<.24)continue
       const z=(.46+.22*rand())*rz
       if(id==='maui'&&x<0)continue
       ball(g,j%2?0xff7266:0xfff2ac,x,.327,z+(id==='oahu'?.35*x:0),.043)
@@ -128,12 +161,23 @@ export function createMap(canvas,labels,choose,open) {
     const group=new T.Group()
     scene.add(group)
     terrain(group,i)
-    const tag=document.createElement('button')
+    const tag=document.createElement('a')
     tag.className='tag'
-    tag.innerHTML=i.name+'<em></em><span>'+i.en+'</span>'
-    tag.onclick=()=>choose(i.id)
+    tag.href='#/'+i.id
     labels.append(tag)
-    return {i,group,tag}
+    const sites=stopsOn(i.id).map(stop=>{
+      const anchor=new T.Group()
+      anchor.position.set(stop.position[0]*i.rx,.31,stop.position[1]*i.rz)
+      anchor.scale.setScalar(2*i.rx*stop.width)
+      anchor.rotation.y=stop.angle*Math.PI/180
+      const link=document.createElement('a')
+      link.className='site'
+      link.href=tag.hash+'/'+stop.id
+      link.hidden=true
+      labels.append(link)
+      return {anchor,stop,link}
+    })
+    return {i,group,tag,sites}
   })
   const ocean=new T.Group()
   scene.add(ocean)
@@ -181,13 +225,30 @@ export function createMap(canvas,labels,choose,open) {
     ball(whale,0xf4ffff,-.125+d*.115,.751,0,.052,.13,.054).rotation.z=-d*.54
   }
   batch(whale)
-  const pin=document.createElement('button')
-  pin.id='pin'
-  pin.setAttribute('aria-label','打开海边放空中')
-  pin.innerHTML='<svg viewBox="0 0 48 58"><path d="M24 55C19 48 3 35 3 23a21 21 0 1 1 42 0c0 12-16 25-21 32Z" fill="#ff654e" stroke="#fff8e5" stroke-width="3"/><path fill="white" d="M24 34 14 24C7 14 19 10 24 17 30 10 41 15 34 24Z"/></svg>'
-  pin.onclick=open
-  labels.append(pin)
-  let selected=entries[2],width,height
+  // A soft contact shadow grounds the model without a shadow-map render pass.
+  const shade=document.createElement('canvas')
+  shade.width=shade.height=128
+  const ctx=shade.getContext('2d')
+  const fade=ctx.createRadialGradient(64,64,0,64,64,64)
+  fade.addColorStop(0,'rgba(30,76,62,.38)')
+  fade.addColorStop(.68,'rgba(30,76,62,.23)')
+  fade.addColorStop(1,'rgba(30,76,62,0)')
+  ctx.fillStyle=fade
+  ctx.fillRect(0,0,128,128)
+  const shadow=new T.Mesh(new T.PlaneGeometry(1.09,.88),new T.MeshBasicMaterial({
+    map:new T.CanvasTexture(shade), transparent:true, depthWrite:false
+  }))
+  shadow.rotation.x=-Math.PI/2
+  function mount(root,model) {
+    const base=shadow.clone()
+    base.position.y=root===closeup ? -.012 : .003
+    base.raycast=()=>{}
+    root.clear().add(base,model.clone())
+  }
+  const closeup=new T.Group()
+  scene.add(closeup)
+  let lang='zh', active, selected, width, height, frame
+  let request=0, message=''
   const point=new T.Vector3()
   function position(el,g,x,y,z){
     point.set(x,y,z).applyMatrix4(g.matrixWorld).project(camera)
@@ -196,18 +257,77 @@ export function createMap(canvas,labels,choose,open) {
   }
   function render(){
     renderer.render(scene,camera)
-    for(const {tag,group,i} of entries) {
+    if(selected)return
+    if(active){
       const angle=controls.getAzimuthalAngle()
-      const radius=Math.hypot(i.rz*Math.cos(angle),i.rx*Math.sin(angle))
-      position(tag,group,Math.sin(angle)*radius,0,Math.cos(angle)*radius)
+      for(const {link,anchor} of active.sites){
+        const facing=angle-anchor.rotation.y
+        position(link,anchor,.46*Math.sin(facing),0,.46*Math.cos(facing))
+      }
+    }else{
+      const angle=controls.getAzimuthalAngle()
+      for(const {tag,group,i} of entries){
+        const radius=Math.hypot(i.rz*Math.cos(angle),i.rx*Math.sin(angle))
+        position(tag,group,Math.sin(angle)*radius,0,Math.cos(angle)*radius)
+      }
     }
-    position(pin,selected.group,0,.79,0)
   }
-  function home(){
+  function translate(code){
+    lang=code
+    status.textContent=copy[lang][message]??''
+    for(const {i,tag,sites} of entries){
+      tag.textContent=i.name[lang]
+      if(sites.length){
+        const heart=document.createElement('i')
+        heart.textContent=' ♥'
+        tag.append(heart)
+      }
+      if(lang==='zh'){
+        const en=document.createElement('span')
+        en.textContent=i.name.en
+        tag.append(en)
+      }
+      for(const {link,stop} of sites){
+        link.textContent=stop.title[lang]
+        link.setAttribute('aria-label',copy[lang].open+' · '+stop.title[lang])
+      }
+    }
+  }
+  function notice(key){
+    message=key
+    status.textContent=copy[lang][key]??''
+  }
+  async function populate(site,token){
+    const {anchor,stop}=site
+    try{
+      const model=await loadModel(stop.model)
+      if(token!==request)return
+      if(!anchor.children.length || anchor.children[0].isSprite)mount(anchor,model)
+      if(selected)mount(closeup,model)
+      render()
+    }catch(err){
+      if(token!==request)return
+      console.error(err)
+      notice('error')
+      if(!stop.cover)return
+      const texture=await new T.TextureLoader().loadAsync(stop.cover).catch(()=>null)
+      if(!texture)return
+      if(token!==request){texture.dispose();return}
+      texture.colorSpace=T.SRGBColorSpace
+      const photo=new T.Sprite(new T.SpriteMaterial({map:texture}))
+      photo.scale.set(1,texture.image.height/texture.image.width,1)
+      photo.position.y=.36
+      const root=selected?closeup:anchor
+      root.clear().add(photo)
+      notice('fallback')
+      render()
+    }
+  }
+
+  function layout(){
     width=canvas.clientWidth
     height=canvas.clientHeight
     const tall=height>width*1.19
-    const span=Math.max(tall?11:18.7,(tall?20:12.6)*width/height)
     renderer.setPixelRatio(Math.min(devicePixelRatio,2))
     renderer.setSize(width,height,false)
     const portrait=[[-3.71,-4.27],[-1.1,-6.16],[-1.39,-2.1],[2.44,-2.31],[-2.77,.64],[-2.07,2.91],[1.58,.64],[1.58,5.23]]
@@ -215,46 +335,110 @@ export function createMap(canvas,labels,choose,open) {
       const [x,z]=tall?portrait[k]:[i.x,i.z]
       group.position.set(x,0,z)
     })
-    extras.visible=!tall
+    extras.visible=!active&&!tall
+    whale.visible=!active
     whale.position.set(tall?2.3:-5.28,0,tall?-4.77:1.01)
     whale.rotation.y=-.27
-    camera.left=-span/2
-    camera.right=span/2
-    camera.top=span*height/width/2
-    camera.bottom=-camera.top
-    camera.zoom=1
-    camera.position.set(0,21,14)
-    controls.target.set(0,0,.19)
-    camera.updateProjectionMatrix()
-    controls.update()
-    render()
+    ocean.visible=!selected
+    closeup.visible=!!selected
+    controls.zoomToCursor=!active
+    controls.maxZoom=active?5:3
+    controls.minZoom=active?.66:.8
+    for(const entry of entries){
+      entry.group.visible=!selected && (!active || entry===active)
+      entry.tag.hidden=!!active
+      for(const {link,anchor} of entry.sites){
+        anchor.visible=active===entry && !selected
+        if(anchor.visible)entry.group.add(anchor)
+        else anchor.removeFromParent()
+        link.hidden=!anchor.visible
+      }
+    }
   }
-  controls.addEventListener('change',render)
-  const ray=new T.Raycaster()
-  let start
-  canvas.onpointerdown=e=>start=[e.clientX,e.clientY]
-  canvas.onclick=e=>{
-    if(!start || Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
-    ray.setFromCamera({x:e.clientX/width*2-1,y:1-e.clientY/height*2},camera)
-    const hit=ray.intersectObjects(entries.map(x=>x.group))[0]
-    if(hit) choose(entries.find(x=>x.group===hit.object.parent).i.id)
-  }
-  window.addEventListener('resize',home)
-  home()
-  return {
-    home,
-    zoom(factor){
-      camera.zoom=T.MathUtils.clamp(camera.zoom*factor,controls.minZoom,controls.maxZoom)
+  function reset(animate=false){
+    cancelAnimationFrame(frame)
+    controls.enabled=false
+    layout()
+    const ratio=width/height, tall=height>width*1.19
+    const target=new T.Vector3(0,0,.19)
+    const offset=new T.Vector3(0,21,14)
+    let span=Math.max(tall?11:18.7,(tall?20:12.6)*ratio)
+    if(selected){
+      target.set(0,.132,0)
+      offset.set(6,10,15)
+      span=Math.max(1.166,1.20*ratio)
+    }else if(active){
+      const {rx,rz}=active.i
+      target.copy(active.group.position)
+      target.y=.26
+      offset.set(1.24,15,13)
+      span=Math.max(2.96*rx,3.16*rz,3.74*rz*ratio,1.88*rx*ratio,1.94*ratio)
+    }
+    const from=controls.target.clone()
+    const direction=camera.position.clone().sub(from)
+    const initial=(camera.right-camera.left)/camera.zoom
+    const duration=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?520:0
+    const start=performance.now()
+    function move(now){
+      const t=duration?Math.min(1,(now-start)/duration):1
+      const f=t*t*(3-2*t)
+      const half=initial*Math.pow(span/initial,f)/2
+      camera.left=-half
+      camera.right=half
+      camera.top=half/ratio
+      camera.bottom=-camera.top
+      camera.zoom=1
+      controls.target.lerpVectors(from,target,f)
+      camera.position.lerpVectors(direction,offset,f).add(controls.target)
+      camera.lookAt(controls.target)
       camera.updateProjectionMatrix()
       render()
-    },
-    refresh(id,notes){
-      selected=entries.find(entry=>entry.i.id===id)
-      for(const {i,tag} of entries){
-        const count=notes.filter(n=>n.island===i.id).length
-        tag.querySelector('em').hidden=!count
-        tag.querySelector('em').textContent=count
+      if(t<1)frame=requestAnimationFrame(move)
+      else{
+        controls.update()
+        controls.enabled=true
       }
+    }
+    move(start)
+  }
+  function view(island,stop){
+    const token=++request
+    const previous=active
+    const oldStop=selected
+    active=entries.find(e=>e.i===island)
+    selected=stop
+    closeup.clear()
+    const sites=active?.sites.filter(s=>!stop||s.stop===stop)??[]
+    notice(sites.some(s=>!s.anchor.children.length)?'loading':'')
+    reset(!oldStop&&!selected&&previous!==active&&width>0)
+    if(sites.length){
+      Promise.allSettled(sites.map(site=>populate(site,token))).then(()=>{
+        if(request===token&&message==='loading')notice('')
+      })
+    }
+  }
+  const ray=new T.Raycaster()
+  let start
+  canvas.onpointerdown=e=>start=e.isPrimary?[e.clientX,e.clientY]:null
+  canvas.onclick=e=>{
+    if(!start || selected || !controls.enabled || Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return
+    ray.setFromCamera({x:e.clientX/width*2-1,y:1-e.clientY/height*2},camera)
+    const targets=active?active.sites.map(s=>s.anchor):entries.map(x=>x.group)
+    const hit=ray.intersectObjects(targets)[0]
+    if(!hit)return
+    let root=hit.object
+    while(root&&!targets.includes(root))root=root.parent
+    if(active) active.sites.find(s=>s.anchor===root).link.click()
+    else entries.find(x=>x.group===root).tag.click()
+  }
+  window.addEventListener('resize',()=>reset())
+  controls.addEventListener('change',render)
+  return {
+    view,translate,reset:()=>reset(),
+    zoom(factor){
+      if(!controls.enabled)return
+      camera.zoom=T.MathUtils.clamp(camera.zoom*factor,controls.minZoom,controls.maxZoom)
+      camera.updateProjectionMatrix()
       render()
     }
   }
