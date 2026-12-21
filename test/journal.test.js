@@ -14,7 +14,7 @@ test('the eight islands and all scene links resolve unambiguously', () => {
     const island = islandById(stop.island)
     assert.ok(island)
     assert.deepEqual(readView('#/' + island.id + '/' + stop.id), {island, stop})
-    for (const path of [stop.model, stop.cover].filter(Boolean)) {
+    for (const path of [stop.model, stop.miniature, stop.cover].filter(Boolean)) {
       assert.ok(existsSync('public/' + path), path)
     }
   }

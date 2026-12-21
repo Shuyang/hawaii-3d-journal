@@ -8,10 +8,24 @@
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
+  <div class="print">
   <main id="map" aria-label="夏威夷群岛立体示意地图">
     <canvas aria-label="拖动旋转，滚轮或双指缩放"></canvas>
     <div id="labels"></div>
+    <p id="status" role="status"></p>
   </main>
+  <aside id="summary" hidden>
+    <div class="byline">
+      <time></time>
+      <span id="location"></span>
+    </div>
+    <p id="entry"></p>
+    <svg class="doodle" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" aria-hidden="true">
+      <path d="M23 39C18 33 3 24 5 14C6 6 16 6 23 19C29 3 43 4 42 16C41 26 27 34 23 39Z"/>
+      <path d="M14 19Q24 36 30 19M13 24L24 33L36 17"/>
+    </svg>
+  </aside>
+  </div>
   <header>
     <div class="brand">
       <svg viewBox="0 0 62 62" width="62" aria-hidden="true">
@@ -25,16 +39,11 @@
     <div class="actions"><button id="language" type="button"></button>
     <a id="back" hidden href="#" aria-label="返回上一级"><span>←</span> <b></b></a></div>
   </header>
-  <aside id="summary" hidden>
-    <p id="entry"></p>
-    <div class="byline"><time></time><span id="location"></span></div>
-  </aside>
   <footer id="island-nav" hidden aria-label="切换岛屿">
     <a id="prev" aria-label="上一座岛">‹</a>
     <div><b></b><p></p></div>
     <a id="next" aria-label="下一座岛">›</a>
   </footer>
-  <p id="status" role="status"></p>
   <nav aria-label="地图工具">
     <button id="plus" aria-label="放大">＋</button>
     <button id="minus" aria-label="缩小">−</button>

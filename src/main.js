@@ -15,7 +15,7 @@ function showText() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
   $('#language').textContent = lang === 'zh' ? 'EN' : '中文'
   for (const [selector,key] of Object.entries({
-    '#language':'language', '#map':'title', canvas:'rotate', nav:'tools', '#island-nav':'islands',
+    '#language':'language', '#map':'title', canvas:stop?'photo':island?'pan':'rotate', nav:'tools', '#island-nav':'islands',
     '#prev':'prev','#next':'next','#plus':'plus','#minus':'minus','#home':'reset'
   })) {
     $(selector).setAttribute('aria-label',t[key])
@@ -48,7 +48,7 @@ function showText() {
         $(selector).title = target.name[lang]
       }
       $('#island-nav b').textContent = stopsOn(island.id).length ? t.explore : island.name.en
-      $('#island-nav p').textContent = island.description[lang]
+      $('#island-nav p').textContent = stopsOn(island.id).length ? t.pan : island.description[lang]
     }
   }
   map.translate(lang)

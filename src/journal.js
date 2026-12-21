@@ -32,9 +32,10 @@ export const stops = [
       en:'Ah, vibe coding on the beach is so much more fun than doing it at home!'
     },
     model: './models/seaside.glb',
+    miniature: './models/seaside-mini.glb',
     cover: './seaside.webp',
-    position: [0.18, 0.61],
-    width: 0.5,
+    position: [0.19, 0.57],
+    width: 0.175,
     angle: -14,
   },
 ]

@@ -9,7 +9,7 @@
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body {margin:0; height:100dvh; overflow:hidden; background:radial-gradient(ellipse at 30% 20%,#9de9e4,#71d1ec 64%,#6ec4e7)}
-body[data-level=scene] {background:radial-gradient(ellipse at 50% 62%,#fff8d7,#c9eee8 53%,#9edce9)}
+
 h1,p {margin:0}
 button,a {color:inherit; font:inherit; text-decoration:none; background:none; cursor:pointer; border:none; padding:0; font-weight:700; transition:transform .16s, box-shadow .16s; -webkit-tap-highlight-color:transparent}
 button:hover,a:hover {transform:translateY(-2px)}
@@ -31,7 +31,7 @@ h1 {font-size:clamp(21px,2.1vw,34px); line-height:1.18; letter-spacing:.052em; f
 nav {position:absolute; bottom:5%; right:4.5%; display:grid; gap:6px; padding:6px; border-radius:27px; background:var(--paper); box-shadow:var(--shadow)}
 nav button,#island-nav a {display:grid; place-items:center; font-size:22px; border-radius:50%; width:42px; height:42px}
 nav button:hover,#island-nav a:hover,#language:hover {background:#dbf3ef}
-#hint,#summary,#island-nav,#status {position:absolute; bottom:4.5%; left:50%; transform:translateX(-50%); text-align:center}
+#hint,#island-nav,#status {position:absolute; bottom:4.5%; left:50%; transform:translateX(-50%); text-align:center}
 #hint {font-size:13px; font-weight:600; letter-spacing:.06em; white-space:nowrap}
 #status {bottom:26%; font-weight:700; color:#154d5d; background:var(--paper); border-radius:20px; padding:8px 17px; font-size:13px}
 #status:empty {display:none}
@@ -43,11 +43,7 @@ nav button:hover,#island-nav a:hover,#language:hover {background:#dbf3ef}
 .site {background:var(--blue); color:white; padding:10px 18px; border-radius:24px; font-size:14px; border:2px solid var(--paper)}
 .site::after {content:""; display:inline-block; margin-left:.55em; width:.41em; height:.41em; border:solid currentColor; border-width:2px 2px 0 0; transform:translateY(-.08em) rotate(45deg)}
 .site:hover {box-shadow:0 5px 15px #05455544; background:#114858}
-#summary,#island-nav {width:max-content; max-width:min(73%,740px); padding:14px 26px; background:var(--paper); border-radius:22px; box-shadow:var(--shadow)}
-#entry {font-size:clamp(15px,1.3vw,21px); font-weight:700; line-height:1.55}
-.byline {display:flex; gap:12px; justify-content:center; align-items:center; margin-top:6px; color:#416975; font-size:13px; line-height:1.4}
-time {color:#bb4631; font-weight:750; white-space:nowrap}
-#location {border-left:1px solid #bdd4cf; padding-left:12px}
+#island-nav {width:max-content; max-width:min(73%,740px); padding:14px 26px; background:var(--paper); border-radius:22px; box-shadow:var(--shadow)}
 #island-nav {display:flex; gap:12px; align-items:center; justify-content:space-between; padding:11px 14px}
 #island-nav a {flex-shrink:0; font-size:28px; background:#e5f5ed; line-height:1}
 #island-nav p {font-size:13px; margin-top:3px; color:#406a77}
@@ -66,14 +62,11 @@ time {color:#bb4631; font-weight:750; white-space:nowrap}
   #hint {font-size:11px; white-space:normal; width:72%; bottom:6%}
   nav {padding:4px; gap:1px}
   nav button {width:34px; height:34px}
-  #island-nav,#summary {max-width:76%; padding:10px 9px; left:43%; bottom:4%; border-radius:17px}
+  #island-nav {max-width:76%; padding:10px 9px; left:43%; bottom:4%; border-radius:17px}
   #island-nav {gap:6px}
   #island-nav a {width:29px; height:34px; font-size:22px}
   #island-nav b {font-size:13px}
-  #island-nav p,.byline {font-size:11px}
-  .byline {display:block}
-  #location {display:block; border:none; padding:0; margin-top:2px}
-  #entry {font-size:14px}
+  #island-nav p {font-size:11px}
 }
 @media(max-width:470px) {
   body:not([data-level=map]) .brand svg {display:none}
@@ -82,8 +75,91 @@ time {color:#bb4631; font-weight:750; white-space:nowrap}
 }
 @media(max-height:500px) {
   #hint, #island-nav p {display:none}
-  #island-nav,#summary {left:50%; bottom:2%; padding:5px 10px}
+  #island-nav {left:50%; bottom:2%; padding:5px 10px}
   #island-nav a {height:25px}
-  .byline {display:flex; margin-top:0}
   .brand svg {width:34px}
+}
+.site.compact {
+  display:grid; place-items:center; width:30px; height:30px; padding:0;
+  border-radius:50%; font-size:13px;
+}
+.site.compact::after {display:none}
+.site.compact:hover::after,.site.compact:focus-visible::after {
+  content:attr(title); position:absolute; bottom:110%; display:block; padding:6px 12px;
+  background:var(--paper); color:var(--blue); border-radius:16px; border:0;
+  transform:none; width:auto; height:auto; box-shadow:var(--shadow); margin:0;
+}
+@media(max-width:520px){
+  .site.compact {width:24px; height:24px; font-size:12px}
+}
+
+/* The same WebGL canvas becomes the live picture area of an instant print. */
+body[data-level=scene] {
+  background:
+    linear-gradient(#ffffff23 1px,transparent 1px) 50% 50% / 32px 32px,
+    linear-gradient(90deg,#ffffff23 1px,transparent 1px) 50% 50% / 32px 32px,
+    radial-gradient(ellipse at 40% 18%,#bbefe4,#79d5e3);
+}
+[data-level=scene] .print {
+  --rim:clamp(12px,2.3vmin,24px);
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  position:absolute; top:52%; left:50%; transform:translate(-50%,-50%);
+  padding:var(--rim) var(--rim) 0;
+  background:#fffdf6; border-radius:4px;
+  box-shadow:0 2px 3px #22626c30,0 16px 38px #216a7540,inset 0 -2px #eee9d9;
+  width:min(85vw,86dvh,950px); height:min(85dvh,89vw,950px);
+}
+[data-level=scene] .print::after {
+  content:""; width:28%; height:clamp(23px,4.6vmin,48px);
+  background:repeating-linear-gradient(115deg,#ffc66599 0 8px,#ffdb92aa 8px 16px),#ffdf9790;
+  position:absolute; top:0; left:50%; transform:translate(-50%,-55%) rotate(-5deg);
+  clip-path:polygon(0 6%,100% 0,99% 22%,100% 48%,99% 66%,100% 98%,0 100%,1% 77%,0 53%,1% 25%);
+  pointer-events:none;
+}
+[data-level=scene] #map {
+  position:relative; background:radial-gradient(ellipse at 55% 68%,#fff7d5,#c3ede6 60%,#9ddae9);
+  box-shadow:inset 0 1px 5px #23637024;
+}
+[data-level=scene] #status {bottom:4%}
+#summary {padding:clamp(14px,2.7vh,36px) 9% clamp(23px,4.3vh,50px) 1.5%; position:relative}
+.byline {line-height:1.5; display:flex; gap:12px; align-items:baseline; color:#52727b; font-weight:550; font-size:clamp(12px,1.7vmin,17px)}
+time {color:#c9593c; font-weight:750; white-space:nowrap}
+#location {border-left:1px solid #c4d3cc; padding-left:12px}
+#entry {font-size:clamp(16px,2.35vmin,26px); font-weight:650; line-height:1.5; margin-top:10px; color:#214853}
+.doodle {position:absolute; right:1%; bottom:24%; width:6%; color:#ef715c; transform:rotate(-12deg)}
+@media (max-aspect-ratio: 4/3) {
+  [data-level=scene] .print {width:min(91vw,74dvh); height:min(71dvh,117vw); top:51%}
+  [data-level=scene] nav {display:flex; bottom:3%; right:50%; transform:translateX(50%)}
+}
+@media(max-width:640px) {
+  #summary {padding:17px 6% 24px 2%}
+  .byline {display:grid; gap:3px}
+  #location {border:0; padding:0}
+  #entry {font-size:16px}
+  .doodle {right:1%; top:13%; width:8%}
+}
+@media(max-height:560px) and (orientation:landscape) {
+  [data-level=scene] .print {width:61vw; height:78dvh; top:57%; --rim:9px}
+  [data-level=scene] .brand svg {display:none}
+  [data-level=scene] header {top:2%}
+  #summary {padding:8px 8% 12px 1%}
+  .byline {font-size:10px; display:flex; gap:6px}
+  #entry {font-size:12px; margin-top:4px}
+}
+#entry {min-height:3.02em}
+#summary {pointer-events:auto; max-height:34dvh; overflow:auto}
+@media(min-aspect-ratio: 4/3) and (max-aspect-ratio: 5/3) {
+  [data-level=scene] header {top:1.7%}
+  [data-level=scene] .print {top:55%; height:82dvh}
+  [data-level=scene] .brand svg {width:44px}
+}
+@media(max-width:640px) and (orientation:portrait) {
+  #summary {max-height:27dvh}
+  #entry {min-height:4.52em}
+}
+@media(max-height:560px) and (orientation:landscape) {
+  [data-level=scene] .print {top:57%; height:78dvh}
+  [data-level=scene] .brand svg {display:none}
+  #entry {min-height:1.48em}
 }

@@ -13,7 +13,7 @@ let html = read('index.html')
 if (!html.includes('<script type="module">') || !html.includes('<style>')) {
   throw new Error('Could not inline the Vite entry. Check the generated index.html.')
 }
-for (const path of new Set(stops.flatMap(s => [s.model, s.cover]).filter(Boolean))) {
+for (const path of new Set(stops.flatMap(s => [s.model, s.miniature, s.cover]).filter(Boolean))) {
   const type = mime[path.split('.').pop().toLowerCase()]
   if (!type || !html.includes(path)) throw new Error('Cannot embed ' + path)
   const data = readFileSync('dist/' + path).toString('base64')

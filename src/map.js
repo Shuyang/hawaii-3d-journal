@@ -1,3 +1,4 @@
+import {islandPlan, buildIsland} from './island.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -165,11 +166,12 @@ export function createMap(canvas,labels,status) {
     tag.className='tag'
     tag.href='#/'+i.id
     labels.append(tag)
-    const sites=stopsOn(i.id).map(stop=>{
+    const plan=islandPlan(i.id,stopsOn(i.id))
+    const sites=plan.sites.map(({stop,point,size,elevation})=>{
       const anchor=new T.Group()
-      anchor.position.set(stop.position[0]*i.rx,.31,stop.position[1]*i.rz)
-      anchor.scale.setScalar(2*i.rx*stop.width)
-      anchor.rotation.y=stop.angle*Math.PI/180
+      anchor.position.set(point.x,elevation,point.y)
+      anchor.scale.setScalar(size)
+      anchor.rotation.y=(stop.angle??0)*Math.PI/180
       const link=document.createElement('a')
       link.className='site'
       link.href=tag.hash+'/'+stop.id
@@ -177,7 +179,7 @@ export function createMap(canvas,labels,status) {
       labels.append(link)
       return {anchor,stop,link}
     })
-    return {i,group,tag,sites}
+    return {i,group,tag,sites,plan}
   })
   const ocean=new T.Group()
   scene.add(ocean)
@@ -241,7 +243,8 @@ export function createMap(canvas,labels,status) {
   shadow.rotation.x=-Math.PI/2
   function mount(root,model) {
     const base=shadow.clone()
-    base.position.y=root===closeup ? -.012 : .003
+    base.position.y=root===closeup ? -.012 : .002
+    if(root!==closeup)base.scale.set(1.08,.79,1)
     base.raycast=()=>{}
     root.clear().add(base,model.clone())
   }
@@ -262,7 +265,7 @@ export function createMap(canvas,labels,status) {
       const angle=controls.getAzimuthalAngle()
       for(const {link,anchor} of active.sites){
         const facing=angle-anchor.rotation.y
-        position(link,anchor,.46*Math.sin(facing),0,.46*Math.cos(facing))
+        position(link,anchor,.39*Math.sin(facing),0,.39*Math.cos(facing))
       }
     }else{
       const angle=controls.getAzimuthalAngle()
@@ -287,8 +290,10 @@ export function createMap(canvas,labels,status) {
         en.textContent=i.name.en
         tag.append(en)
       }
-      for(const {link,stop} of sites){
-        link.textContent=stop.title[lang]
+      for(const [index,{link,stop}] of sites.entries()){
+        link.classList.toggle('compact',sites.length>3)
+        link.textContent=sites.length>3 ? String(index+1) : stop.title[lang]
+        link.title=stop.title[lang]
         link.setAttribute('aria-label',copy[lang].open+' · '+stop.title[lang])
       }
     }
@@ -297,19 +302,27 @@ export function createMap(canvas,labels,status) {
     message=key
     status.textContent=copy[lang][key]??''
   }
+  // Coalesce model arrivals so loading ten miniatures costs one draw per frame.
+  let pendingRender
+  function scheduleRender(){
+    if(pendingRender)return
+    pendingRender=requestAnimationFrame(()=>{
+      pendingRender=null
+      render()
+    })
+  }
   async function populate(site,token){
     const {anchor,stop}=site
     try{
-      const model=await loadModel(stop.model)
+      const model=await loadModel(selected ? stop.model : stop.miniature ?? stop.model)
       if(token!==request)return
-      if(!anchor.children.length || anchor.children[0].isSprite)mount(anchor,model)
-      if(selected)mount(closeup,model)
-      render()
+      mount(selected ? closeup : anchor,model)
+      scheduleRender()
     }catch(err){
       if(token!==request)return
       console.error(err)
       notice('error')
-      if(!stop.cover)return
+      if(!selected || !stop.cover)return
       const texture=await new T.TextureLoader().loadAsync(stop.cover).catch(()=>null)
       if(!texture)return
       if(token!==request){texture.dispose();return}
@@ -341,21 +354,30 @@ export function createMap(canvas,labels,status) {
     whale.rotation.y=-.27
     ocean.visible=!selected
     closeup.visible=!!selected
-    controls.zoomToCursor=!active
-    controls.maxZoom=active?5:3
-    controls.minZoom=active?.66:.8
+    const exploring=!!active&&!selected
+    controls.zoomToCursor=!selected
+    controls.enablePan=!!active
+    controls.screenSpacePanning=!exploring
+    controls.mouseButtons.LEFT=exploring ? T.MOUSE.PAN : T.MOUSE.ROTATE
+    controls.mouseButtons.RIGHT=exploring ? T.MOUSE.ROTATE : T.MOUSE.PAN
+    controls.touches.ONE=exploring ? T.TOUCH.PAN : T.TOUCH.ROTATE
+    controls.maxZoom=exploring ? 7 : selected ? 5 : 3
+    controls.minZoom=active ? .66 : .8
+    controls.maxTargetRadius=exploring ? 7 : selected ? .62 : Infinity
     for(const entry of entries){
-      entry.group.visible=!selected && (!active || entry===active)
+      entry.group.visible=!active
       entry.tag.hidden=!!active
-      for(const {link,anchor} of entry.sites){
-        anchor.visible=active===entry && !selected
-        if(anchor.visible)entry.group.add(anchor)
-        else anchor.removeFromParent()
-        link.hidden=!anchor.visible
+      if(entry===active && exploring && !entry.detail){
+        entry.detail=buildIsland(entry.plan)
+        for(const site of entry.sites)entry.detail.add(site.anchor)
+        scene.add(entry.detail)
       }
+      if(entry.detail)entry.detail.visible=exploring&&entry===active
+      for(const {link} of entry.sites)link.hidden=!exploring||entry!==active
     }
   }
-  function reset(animate=false){
+  let islandCamera
+  function reset(animate=false,restore=false){
     cancelAnimationFrame(frame)
     controls.enabled=false
     layout()
@@ -364,15 +386,19 @@ export function createMap(canvas,labels,status) {
     const offset=new T.Vector3(0,21,14)
     let span=Math.max(tall?11:18.7,(tall?20:12.6)*ratio)
     if(selected){
-      target.set(0,.132,0)
+      target.set(0,.183,0)
       offset.set(6,10,15)
-      span=Math.max(1.166,1.20*ratio)
+      span=Math.max(1.095,.866*ratio)
     }else if(active){
-      const {rx,rz}=active.i
-      target.copy(active.group.position)
-      target.y=.26
-      offset.set(1.24,15,13)
-      span=Math.max(2.96*rx,3.16*rz,3.74*rz*ratio,1.88*rx*ratio,1.94*ratio)
+      const {center,size}=active.plan
+      target.set(center.x,.22,center.y+.25)
+      offset.set(0,tall?23:15,tall?11:16)
+      const projectedDepth=size.y*offset.y/offset.length()
+      span=Math.max(size.x*(tall?1.145:1.25),projectedDepth*ratio*1.37)
+      if(restore && islandCamera?.island===active){
+        target.copy(islandCamera.target)
+        offset.copy(islandCamera.offset)
+      }
     }
     const from=controls.target.clone()
     const direction=camera.position.clone().sub(from)
@@ -387,7 +413,13 @@ export function createMap(canvas,labels,status) {
       camera.right=half
       camera.top=half/ratio
       camera.bottom=-camera.top
-      camera.zoom=1
+      camera.zoom=restore && islandCamera?.island===active ? islandCamera.zoom : 1
+      if(active && !selected){
+        const detail=active.detail
+        const fraction=1-(1-active.i.rx/6.4)*(1-f)
+        detail.scale.setScalar(fraction)
+        detail.position.copy(active.group.position).multiplyScalar(1-f)
+      }
       controls.target.lerpVectors(from,target,f)
       camera.position.lerpVectors(direction,offset,f).add(controls.target)
       camera.lookAt(controls.target)
@@ -405,12 +437,17 @@ export function createMap(canvas,labels,status) {
     const token=++request
     const previous=active
     const oldStop=selected
+    if(stop && !oldStop && previous?.i===island){
+      islandCamera={island:previous,zoom:camera.zoom,target:controls.target.clone(),
+        offset:camera.position.clone().sub(controls.target)}
+    }
+    if(!island || previous?.i!==island)islandCamera=undefined
     active=entries.find(e=>e.i===island)
     selected=stop
     closeup.clear()
-    const sites=active?.sites.filter(s=>!stop||s.stop===stop)??[]
-    notice(sites.some(s=>!s.anchor.children.length)?'loading':'')
-    reset(!oldStop&&!selected&&previous!==active&&width>0)
+    const sites=active?.sites.filter(s=>stop ? s.stop===stop : !s.anchor.children.length)??[]
+    notice(sites.length?'loading':'')
+    reset(!oldStop&&!selected&&!previous&&!!active&&width>0,!!oldStop&&!selected&&!!active)
     if(sites.length){
       Promise.allSettled(sites.map(site=>populate(site,token))).then(()=>{
         if(request===token&&message==='loading')notice('')
@@ -421,8 +458,9 @@ export function createMap(canvas,labels,status) {
   let start
   canvas.onpointerdown=e=>start=e.isPrimary?[e.clientX,e.clientY]:null
   canvas.onclick=e=>{
-    if(!start || selected || !controls.enabled || Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return
-    ray.setFromCamera({x:e.clientX/width*2-1,y:1-e.clientY/height*2},camera)
+    if(e.button!==0 || !start || selected || !controls.enabled || Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return
+    const rect=canvas.getBoundingClientRect()
+    ray.setFromCamera({x:(e.clientX-rect.left)/width*2-1,y:1-(e.clientY-rect.top)/height*2},camera)
     const targets=active?active.sites.map(s=>s.anchor):entries.map(x=>x.group)
     const hit=ray.intersectObjects(targets)[0]
     if(!hit)return
@@ -431,7 +469,19 @@ export function createMap(canvas,labels,status) {
     if(active) active.sites.find(s=>s.anchor===root).link.click()
     else entries.find(x=>x.group===root).tag.click()
   }
-  window.addEventListener('resize',()=>reset())
+  new ResizeObserver(()=>{
+    if(width===canvas.clientWidth && height===canvas.clientHeight)return
+    if(!selected)return reset()
+    // Reflow the paper caption without losing the rotation, pan or zoom.
+    layout()
+    const ratio=width/height
+    camera.right=Math.max(1.095,.866*ratio)/2
+    camera.left=-camera.right
+    camera.top=camera.right/ratio
+    camera.bottom=-camera.top
+    camera.updateProjectionMatrix()
+    render()
+  }).observe(canvas)
   controls.addEventListener('change',render)
   return {
     view,translate,reset:()=>reset(),

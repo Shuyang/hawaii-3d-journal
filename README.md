@@ -2,7 +2,7 @@
 
 [English](#english)
 
-点欧胡岛上的爱心岛名或岛屿本身，再点海滩上的小人，就能读到威基基的第一篇游记。拖动可以旋转，滚轮或双指可以缩放。右下角的指南针恢复当前视角，返回按钮和 Esc 回到上一级。右上角的 **EN / 中文** 随时切换语言。
+点欧胡岛上的爱心岛名或岛屿本身，再点海滩上的小人，就能读到威基基的第一篇游记。单岛上拖动可以平移，右键拖动可以旋转。拍立得的照片区域支持拖动旋转、右键或双指平移、滚轮或双指缩放。指南针恢复默认视角，返回按钮和 Esc 回到上一级。右上角的 **EN / 中文** 随时切换语言。
 
 这张插画地图展示夏威夷八座主要岛屿，竖屏下调整了位置和间距。地图仅供游览。页面只读，游记随代码一起维护。
 
@@ -21,15 +21,17 @@ npm run dev
 
 ## 增加一站
 
-1. 将自带材质和贴图的静态 GLB 放在 `public/models/` 下，预览图放在 `public/` 下。
+1. 在 `public/models/` 下为新地点放两个独立的静态 GLB，材质和贴图内嵌。`model` 是拍立得内的完整场景，`miniature` 是单岛上去掉底座、背景和周围地形的轻量前景。模型底部贴地，建议前方朝 +Z，Y 轴朝上。可选 `cover` 放在 `public/`，仅在特写加载失败时显示。
 2. 在 [src/journal.js](src/journal.js) 的 `stops` 里复制一条记录，改成新的岛屿 ID、岛内唯一的场景 ID、模型路径、预览图路径及中英文内容。日期使用夏威夷当地的年月日。
-3. 调整 `position: [x, z]`。岛心为 `[0, 0]`，往东和往南分别为正，单位是对应方向的岛屿半径。`width` 表示模型占岛宽的比例，`angle` 是绕竖轴旋转的角度。界面文案集中在 [src/i18n.js](src/i18n.js)。
+3. 省略 `position` 时会自动寻找空位。需要对应实地时，填写 `position: [x, z]`。岛心为 `[0, 0]`，往东和往南分别为正，单位是对应方向的岛屿半径。`width` 表示模型占单岛参考宽度的比例（默认 0.135），`angle` 是绕竖轴旋转的角度。界面文案集中在 [src/i18n.js](src/i18n.js)。
+
+单岛轮廓和布局见 [src/island.js](src/island.js)。每岛超过三站时标签自动变为编号。建议在电脑和手机尺寸检查位置，并在放大后检查模型是否贴地。威基基的轻量模型可在仓库根目录用 `blender -b -P scripts/miniature.py` 重新生成（Blender 4.3，脚本只针对本项目的海滩模型）。
 
 直接访问欧胡岛可在网址后加 `#/oahu`。英文版海滩场景的链接后缀是 `?lang=en#/oahu/reef-beach`。
 
 ## English
 
-Choose Oʻahu on the map, then select the miniature on its south shore to read the first entry from Waikīkī. Drag to rotate, scroll or pinch to zoom, and use the compass to reset the view. Go back one level with the back button or Esc. Switch languages with **EN / 中文** at the top right.
+Choose Oʻahu on the map, then select the miniature on its south shore to read the first entry from Waikīkī. Drag to pan on the island or rotate the scene inside the instant print. Right-drag or use two fingers to pan the photo. Scroll or pinch to zoom and use the compass to reset the view. Go back one level with the back button or Esc. Switch languages with **EN / 中文** at the top right.
 
 The map shows eight main islands in an illustrated layout. Island spacing changes in portrait mode. The journal is read-only and its entries live in the repository.
 
@@ -39,8 +41,10 @@ Use Node.js 22.12+ or 24 LTS and a browser with WebGL 2. Run `npm ci` followed b
 
 ### Add a stop
 
-1. Put a static, self-contained GLB in `public/models/` and a cover image in `public/`.
+1. Add two static, self-contained GLBs to `public/models/`. Use the full `model` for the instant print and a lightweight `miniature` for the island. Remove the base, surrounding terrain and background from the miniature. Keep the subject grounded, Y up and front toward +Z. An optional `cover` in `public/` is displayed if the full scene fails to load.
 2. Copy a stop in [src/journal.js](src/journal.js). Set the island ID, a unique stop ID for that island, asset paths, local Hawaiʻi date and both translations. Interface labels live in [src/i18n.js](src/i18n.js).
-3. Set `position: [x, z]` relative to the island center. Positive values point east and south, measured in island radii. Use `width` for the fraction of the island width and `angle` for rotation in degrees around the vertical axis.
+3. Omit `position` for automatic spacing, or set `position: [x, z]` relative to the island center. Positive values point east and south, measured in island radii. Use `width` for the fraction of the reference island width (default 0.135) and `angle` for rotation in degrees around the vertical axis.
+
+See [src/island.js](src/island.js) for the detailed coastlines and layout. Labels switch to numbers after three stops. Check model placement on both desktop and mobile. To regenerate the Waikīkī miniature only, run `blender -b -P scripts/miniature.py` with Blender 4.3 from the repository root.
 
 Append `?lang=en` for the English overview, `?lang=en#/oahu` for Oʻahu, or `?lang=en#/oahu/reef-beach` for the beach scene.
