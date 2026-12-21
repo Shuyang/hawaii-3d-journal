@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8cdbed">
+  <title>Aloha</title>
+  <script type="module" crossorigin src="./assets/index-BLv2QenT.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DE2KeWlT.css">
+</head>
+<body>
+  <div class="print">
+  <main id="map" aria-label="夏威夷群岛立体示意地图">
+    <canvas aria-label="拖动旋转，滚轮或双指缩放"></canvas>
+    <div id="labels"></div>
+    <p id="status" role="status"></p>
+  </main>
+  <aside id="summary" hidden>
+    <div class="byline">
+      <time></time>
+      <span id="location"></span>
+    </div>
+    <p id="entry"></p>
+    <svg class="doodle" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" aria-hidden="true">
+      <path d="M23 39C18 33 3 24 5 14C6 6 16 6 23 19C29 3 43 4 42 16C41 26 27 34 23 39Z"/>
+      <path d="M14 19Q24 36 30 19M13 24L24 33L36 17"/>
+    </svg>
+  </aside>
+  </div>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 62 62" width="62" aria-hidden="true">
+        <circle cx="31" cy="31" r="30" fill="#fff9e5"/>
+        <path d="M16 34a15 15 0 0130 0" fill="#ffac33"/>
+        <path d="M10 36q5-4 11 0t10 0 10 0 10 0M16 43q4-3 9 0t10 0 10 0" fill="none" stroke="#149fa9" stroke-width="4" stroke-linecap="round"/>
+        <path d="M31 10v4M16 15l3 3M46 15l-3 3" stroke="#ff9942" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div><small>ALOHA &nbsp; · &nbsp; HAWAIʻI</small><h1>夏威夷漫游记</h1></div>
+    </div>
+    <div class="actions"><button id="language" type="button"></button>
+    <a id="back" hidden href="#" aria-label="返回上一级"><span>←</span> <b></b></a></div>
+  </header>
+  <footer id="island-nav" hidden aria-label="切换岛屿">
+    <a id="prev" aria-label="上一座岛">‹</a>
+    <div><b></b><p></p></div>
+    <a id="next" aria-label="下一座岛">›</a>
+  </footer>
+  <nav aria-label="地图工具">
+    <button id="plus" aria-label="放大">＋</button>
+    <button id="minus" aria-label="缩小">−</button>
+    <button id="home" aria-label="恢复全景" title="恢复全景"><svg viewBox="0 0 24 24" width="25" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M15 8l-2 5-5 3 3-6z" fill="currentColor"/></svg></button>
+  </nav>
+  <p id="hint">点岛屿放大 · 拖动旋转 · 双指或滚轮缩放</p>
+</body>
+</html>
