@@ -5,6 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {islands, stopsOn} from './journal.js'
 import {copy} from './i18n.js'
 import {loadModel} from './model.js'
+import {journalLighting} from './lighting.js'
 
 // Batch the little details by colour to keep the map light on phones.
 function batch(group) {
@@ -37,10 +38,7 @@ export function createMap(canvas,labels,status,actionButton) {
   controls.minZoom=.68
   controls.maxZoom=4
   controls.zoomToCursor=true
-  const sky=new T.HemisphereLight(0xfff9ed,0xb9dbec,1.86)
-  const sun=new T.DirectionalLight(0xfff1cf,2.05)
-  sun.position.set(-6,10,4)
-  scene.add(sky,sun)
+  const setPhotoLighting=journalLighting(scene,renderer)
   let seed=843
   const rand=()=>((seed=(seed*16807)%2147483647)/2147483647)
   const mats=new Map()
@@ -247,6 +245,12 @@ export function createMap(canvas,labels,status,actionButton) {
     if(root!==closeup)base.scale.set(1.08,.79,1)
     base.raycast=()=>{}
     const instance=model.clone()
+    if(root===closeup){
+      instance.traverse(part=>{
+        if(part.isMesh)part.castShadow=part.receiveShadow=true
+      })
+      renderer.shadowMap.needsUpdate=true
+    }
     root.clear().add(base,instance)
     if(root===closeup && selected.action && instance.animations.length){
       const mixer=new T.AnimationMixer(instance)
@@ -259,6 +263,7 @@ export function createMap(canvas,labels,status,actionButton) {
         const start=performance.now()
         function tick(now){
           mixer.setTime((now-start)/1000)
+          renderer.shadowMap.needsUpdate=true
           render()
           if(action.isRunning())motion=requestAnimationFrame(tick)
           else actionButton.classList.remove('playing')
@@ -473,6 +478,7 @@ export function createMap(canvas,labels,status,actionButton) {
     if(!island || previous?.i!==island)islandCamera=undefined
     active=entries.find(e=>e.i===island)
     selected=stop
+    setPhotoLighting(!!stop)
     cancelAnimationFrame(motion)
     actionButton.hidden=true
     actionButton.onclick=null
