@@ -1,10 +1,10 @@
 # 夏威夷漫游记 · Hawaiʻi Journal 🌺
 
-[在线游记](https://shuyangl.com/hawaii-3d-journal/) · [灯塔下看鸟](https://shuyangl.com/hawaii-3d-journal/#/kauai/kilauea-point) · [English](#english)
+[在线游记](https://shuyangl.com/hawaii-3d-journal/) · [爬 Koko Head](https://shuyangl.com/hawaii-3d-journal/#/oahu/koko-head) · [灯塔下看鸟](https://shuyangl.com/hawaii-3d-journal/#/kauai/kilauea-point) · [English](#english)
 
 GitHub Pages 从 `gh-pages` 分支的根目录发布静态网站。源码保存在 `main`。浏览器无法启用 WebGL 2 时，会自动使用照片浏览模式。
 
-点欧胡岛上的爱心岛名或岛屿本身，选择「海边放空中」「小茶店」或「螃蟹大餐」。打开螃蟹大餐的拍立得后，点「夹一夹」就能看两人学螃蟹挥钳。单岛上拖动可以平移，右键拖动可以旋转。拍立得的照片区域支持拖动旋转、右键或双指平移、滚轮或双指缩放。指南针恢复默认视角，返回按钮和 Esc 回到上一级。右上角的 **EN / 中文** 随时切换语言。
+点欧胡岛或岛名，选择 ① 海边放空中、② 小茶店、③ 螃蟹大餐或 ④ 爬 Koko Head。打开「爬 Koko Head」的拍立得，点「招招手」看小朋友回头招手、爸爸抬头回应。打开螃蟹大餐的拍立得后，点「夹一夹」就能看两人学螃蟹挥钳。单岛上拖动可以平移，右键拖动可以旋转。拍立得的照片区域支持拖动旋转、右键或双指平移、滚轮或双指缩放。指南针恢复默认视角，返回按钮和 Esc 回到上一级。右上角的 **EN / 中文** 随时切换语言。
 
 可爱岛北岸的「灯塔下看鸟」记录了 2022 年 8 月 5 日下午 3:24 的小旅行。打开 `#/kauai/kilauea-point`，点「歪歪头」看小朋友和夏威夷雁互相打量。
 
@@ -36,17 +36,21 @@ npm run dev
 
 在仓库根目录运行 `blender -b -P scripts/crab-miniature.py` 可以从餐厅模型生成岛上小场景。拍立得的直达路径为 `#/oahu/cajun-crab`。
 
+运行 `blender -b -P scripts/koko-miniature.py` 可重新生成欧胡岛上的徒步小模型。拍立得的直达路径为 `#/oahu/koko-head`。
+
 运行 `blender -b -P scripts/lighthouse-miniature.py` 可重新生成可爱岛上的无底座灯塔模型。
 
 直接访问欧胡岛可在网址后加 `#/oahu`。英文版海滩场景的链接后缀是 `?lang=en#/oahu/reef-beach`。
 
 ## English
 
-[Live journal](https://shuyangl.com/hawaii-3d-journal/?lang=en) · [Birdwatching](https://shuyangl.com/hawaii-3d-journal/?lang=en#/kauai/kilauea-point)
+[Live journal](https://shuyangl.com/hawaii-3d-journal/?lang=en) · [Koko Head Hike](https://shuyangl.com/hawaii-3d-journal/?lang=en#/oahu/koko-head) · [Birdwatching](https://shuyangl.com/hawaii-3d-journal/?lang=en#/kauai/kilauea-point)
 
 GitHub Pages serves the built site from the root of `gh-pages`. The source lives on `main`. Browsers without WebGL 2 can browse the journal as a photo album.
 
-Choose Oʻahu on the map, then select Beach Mode, Tea Shop or Crab Feast. Tap **Snap claws** on the Crab Feast print to replay the gesture. Drag to pan on the island or rotate the scene inside the instant print. Right-drag or use two fingers to pan the photo. Scroll or pinch to zoom and use the compass to reset the view. Go back one level with the back button or Esc. Switch languages with **EN / 中文** at the top right.
+Choose Oʻahu on the map, then select ① Beach Mode, ② Tea Shop, ③ Crab Feast or ④ Koko Head Hike. Tap **Wave** on the hiking print to see the girl wave and Dad look up. Tap **Snap claws** on the Crab Feast print to replay the gesture. Drag to pan on the island or rotate the scene inside the instant print. Right-drag or use two fingers to pan the photo. Scroll or pinch to zoom and use the compass to reset the view. Go back one level with the back button or Esc. Switch languages with **EN / 中文** at the top right.
+
+To rebuild the hiking miniature for Oʻahu, run `blender -b -P scripts/koko-miniature.py`.
 
 Visit **Birdwatching** on the north shore of Kauaʻi at `?lang=en#/kauai/kilauea-point`. Tap **Head tilt** to watch the little birdwatcher and two nēnē. Rebuild the island miniature with `blender -b -P scripts/lighthouse-miniature.py`. The optional `time` field stores local Hawaiʻi time in 24-hour format.
 
