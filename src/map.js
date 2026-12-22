@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {islands, stopsOn} from './journal.js'
 import {copy} from './i18n.js'
-import {loadModel} from './model.js'
+import {createModelCache} from './model.js'
 import {journalLighting} from './lighting.js'
 
 // Batch the little details by colour to keep the map light on phones.
@@ -41,8 +41,9 @@ export function createMap(canvas,labels,status,actionButton) {
   controls.maxZoom=4
   controls.zoomToCursor=true
   const setPhotoLighting=journalLighting(scene,renderer)
-  let seed=843
-  const rand=()=>((seed=(seed*16807)%2147483647)/2147483647)
+  const models=createModelCache()
+  const random=seed=>()=>((seed=(seed*16807)%2147483647)/2147483647)
+  const rand=random(843)
   const mats=new Map()
   function mesh(g,geo,color,x,y,z){
     if(!mats.has(color)) mats.set(color,new T.MeshStandardMaterial({color,roughness:.86}))
@@ -161,7 +162,6 @@ export function createMap(canvas,labels,status,actionButton) {
   const entries=islands.map(i=>{
     const group=new T.Group()
     scene.add(group)
-    terrain(group,i)
     const tag=document.createElement('a')
     tag.className='tag'
     tag.href='#/'+i.id
@@ -181,52 +181,67 @@ export function createMap(canvas,labels,status,actionButton) {
     })
     return {i,group,tag,sites,plan}
   })
-  const ocean=new T.Group()
-  scene.add(ocean)
-  for(let j=0;j<850;j++){
-    const x=rand()*36-18,z=rand()*24-12
-    const l=.052+rand()*.146
-    ball(ocean,j%3?0xa7e9ed:0xdcfcf9,x,-.12,z,l,.012,.029)
-    if(j%4===0)ball(ocean,0xd4fffa,x+.16,-.12,z+.109,l*.65,.013,.023)
-  }
-  batch(ocean)
-  const extras=new T.Group()
-  scene.add(extras)
-  function boat(x,z) {
-    const ocean=extras
-    ball(ocean,0x42bbce,x,.01,z,.53,.017,.21)
-    ball(ocean,0xce5e36,x,.097,z,.42,.126,.15)
-    mesh(ocean,new T.CylinderGeometry(.017,.017,.78),0x824629,x,.483,z)
-    for(const side of [-1,1]){
-      const sail=new T.Shape()
-      sail.moveTo(.035*side,.25)
-      sail.lineTo(.35*side,.25)
-      sail.quadraticCurveTo(.283*side,.46,.035*side,side===1?.67:.91)
-      sail.closePath()
-      const flag=mesh(ocean,new T.ExtrudeGeometry(sail,{depth:.032,bevelThickness:.015,bevelSize:.012,bevelSegments:3}),side===1?0xff624a:0xfffbe5,x,0,z)
-      flag.rotation.x=-.46
+  const ocean=new T.Group(), extras=new T.Group(), whale=new T.Group()
+  scene.add(ocean,extras,whale)
+
+  // Each glint used to allocate its own tessellated sphere on every visit.
+  function buildOcean() {
+    const count=850
+    const glints=new T.InstancedMesh(new T.SphereGeometry(1,8,5),
+      new T.MeshStandardMaterial({roughness:.86}),count+Math.ceil(count/4))
+    const matrix=new T.Matrix4(), tint=new T.Color()
+    let index=0
+    function glint(x,z,w,d,color) {
+      glints.setMatrixAt(index,matrix.makeScale(w,.012,d).setPosition(x,-.12,z))
+      glints.setColorAt(index++,tint.setHex(color))
     }
+    const wave=random(127)
+    for(let j=0;j<count;j++){
+      const x=wave()*36-18,z=wave()*24-12
+      const l=.052+wave()*.146
+      glint(x,z,l,.029,j%3?0xa7e9ed:0xdcfcf9)
+      if(j%4===0)glint(x+.16,z+.109,l*.65,.023,0xd4fffa)
+    }
+    ocean.add(glints)
   }
-  boat(-2.07,2.25)
-  boat(5.99,-2.41)
-  for(const [x,z] of [[-7.85,1.59],[-.26,-3.52],[7.46,.06],[.92,4.55],[-4.82,3.26]]){
-    for(const [dx,size] of [[-.43,.36],[0,.53],[.5,.32]])
-      ball(extras,0xfffcef,x+dx,1.16,z,size,size*.73,size*.77)
+
+  function buildOverview() {
+    for(const {group,i} of entries)terrain(group,i)
+    function boat(x,z) {
+      const ocean=extras
+      ball(ocean,0x42bbce,x,.01,z,.53,.017,.21)
+      ball(ocean,0xce5e36,x,.097,z,.42,.126,.15)
+      mesh(ocean,new T.CylinderGeometry(.017,.017,.78),0x824629,x,.483,z)
+      for(const side of [-1,1]){
+        const sail=new T.Shape()
+        sail.moveTo(.035*side,.25)
+        sail.lineTo(.35*side,.25)
+        sail.quadraticCurveTo(.283*side,.46,.035*side,side===1?.67:.91)
+        sail.closePath()
+        const flag=mesh(ocean,new T.ExtrudeGeometry(sail,{depth:.032,bevelThickness:.015,bevelSize:.012,bevelSegments:3}),side===1?0xff624a:0xfffbe5,x,0,z)
+        flag.rotation.x=-.46
+      }
+    }
+    boat(-2.07,2.25)
+    boat(5.99,-2.41)
+    for(const [x,z] of [[-7.85,1.59],[-.26,-3.52],[7.46,.06],[.92,4.55],[-4.82,3.26]]){
+      for(const [dx,size] of [[-.43,.36],[0,.53],[.5,.32]])
+        ball(extras,0xfffcef,x+dx,1.16,z,size,size*.73,size*.77)
+    }
+    batch(extras)
+    ball(whale,0x58c8d2,0,-.045,0,.93,.022,.43)
+    ball(whale,0x4388ba,-.1,.137,0,.579,.354,.393)
+    ball(whale,0xe5faf9,-.15,.07,.14,.48,.21,.29)
+    ball(whale,0x12375a,-.39,.286,.31,.048)
+    ball(whale,0x4388ba,.15,.178,.365,.19,.095,.133).rotation.y=-.4
+    ball(whale,0x4388ba,.488,.19,0,.34,.143,.152).rotation.z=.41
+    for(const d of [-1,1]){
+      ball(whale,0x458bbe,.784,.337,d*.149,.17,.072,.222).rotation.y=d*.6
+      ball(whale,0xf4ffff,-.125+d*.115,.751,0,.052,.13,.054).rotation.z=-d*.54
+    }
+    batch(whale)
   }
-  batch(extras)
-  const whale=new T.Group()
-  scene.add(whale)
-  ball(whale,0x58c8d2,0,-.045,0,.93,.022,.43)
-  ball(whale,0x4388ba,-.1,.137,0,.579,.354,.393)
-  ball(whale,0xe5faf9,-.15,.07,.14,.48,.21,.29)
-  ball(whale,0x12375a,-.39,.286,.31,.048)
-  ball(whale,0x4388ba,.15,.178,.365,.19,.095,.133).rotation.y=-.4
-  ball(whale,0x4388ba,.488,.19,0,.34,.143,.152).rotation.z=.41
-  for(const d of [-1,1]){
-    ball(whale,0x458bbe,.784,.337,d*.149,.17,.072,.222).rotation.y=d*.6
-    ball(whale,0xf4ffff,-.125+d*.115,.751,0,.052,.13,.054).rotation.z=-d*.54
-  }
-  batch(whale)
+
   // A soft contact shadow grounds the model without a shadow-map render pass.
   const shade=document.createElement('canvas')
   shade.width=shade.height=128
@@ -340,10 +355,10 @@ export function createMap(canvas,labels,status,actionButton) {
       render()
     })
   }
-  async function populate(site,token){
+  async function populate(site,token,task){
     const {anchor,stop}=site
     try{
-      const model=await loadModel(selected ? stop.model : stop.miniature ?? stop.model)
+      const model=await task
       if(token!==request)return
       mount(selected ? closeup : anchor,model)
       scheduleRender()
@@ -381,6 +396,8 @@ export function createMap(canvas,labels,status,actionButton) {
     whale.visible=!active
     whale.position.set(tall?2.3:-5.28,0,tall?-4.77:1.01)
     whale.rotation.y=-.27
+    if(!active && !whale.children.length)buildOverview()
+    if(!selected && !ocean.children.length)buildOcean()
     ocean.visible=!selected
     closeup.visible=!!selected
     const exploring=!!active&&!selected
@@ -487,10 +504,21 @@ export function createMap(canvas,labels,status,actionButton) {
     actionButton.classList.remove('playing')
     closeup.clear()
     const sites=active?.sites.filter(s=>stop ? s.stop===stop : !s.anchor.children.length)??[]
-    notice(sites.length?'loading':'')
+    // Start foreground work first, before building the island or starting the zoom.
+    const tasks=[]
+    for(const site of sites){
+      const {model,task}=models.load(stop ? stop.model : site.stop.miniature ?? site.stop.model)
+      // Ready prints go into the very first frame, without a loading flash.
+      if(model)mount(stop ? closeup : site.anchor,model)
+      else tasks.push(populate(site,token,task))
+    }
+    if(!stop || active!==previous){
+      models.preload(active && !stop ? active.sites.map(site=>site.stop.model) : [])
+    }
+    notice(tasks.length?'loading':'')
     reset(!oldStop&&!selected&&!previous&&!!active&&width>0,!!oldStop&&!selected&&!!active)
-    if(sites.length){
-      Promise.allSettled(sites.map(site=>populate(site,token))).then(()=>{
+    if(tasks.length){
+      Promise.allSettled(tasks).then(()=>{
         if(request===token&&message==='loading')notice('')
       })
     }

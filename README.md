@@ -23,6 +23,8 @@ npm run dev
 - `npm run build` 生成静态网站到 `dist/`，可用 `npm run preview` 预览。
 - `npm run offline` 生成包含模型的单文件 `dist/Aloha.html`。用浏览器打开即可。
 
+开发时使用 `public/models/` 里的原始 GLB。Vite 构建时用 gltfpack 合并静态部件、减面并做 Meshopt 压缩，只修改 `dist/` 里的副本。进入单岛会优先请求小模型，后台同时最多预加载两个完整场景。拍立得复用下载和解析结果，直达链接只加载目标场景。
+
 ## 增加一站
 
 1. 在 `public/models/` 下为新地点放两个独立的 GLB，材质和贴图内嵌。`model` 是拍立得内的完整场景，`miniature` 是单岛上去掉底座、背景和周围地形的轻量前景。模型底部贴地，建议前方朝 +Z，Y 轴朝上。可选 `cover` 放在 `public/`，仅在特写加载失败时显示。
@@ -53,6 +55,8 @@ The map shows eight main islands in an illustrated layout. Island spacing change
 ### Run and build
 
 Use Node.js 22.12+ or 24 LTS and a browser with WebGL 2. Run `npm ci` followed by `npm run dev`. Run `npm test` to check translations, links, dates and assets. Use `npm run build` and `npm run preview` for the production site, or `npm run offline` for a self-contained `dist/Aloha.html`.
+
+Development uses the original GLBs in `public/models/`. During a build, gltfpack merges static parts, simplifies geometry and applies Meshopt compression to the copies in `dist/`. Island views prioritize miniatures and preload up to two full scenes at a time. Prints reuse the pending or decoded models. A direct link fetches only its scene.
 
 ### Add a stop
 

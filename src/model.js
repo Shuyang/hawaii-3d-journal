@@ -1,16 +1,72 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-// Cache templates only. Each print animates its own clone.
-const cache = new Map()
-export function loadModel(url) {
-  if (!cache.has(url)) {
-    const task = new GLTFLoader().loadAsync(url).then(({scene, animations}) => normalize(scene, animations))
-    cache.set(url, task)
-    task.catch(() => cache.delete(url))
+export async function parseModel(bytes) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const {scene, animations, parser} = await loader.parseAsync(bytes, '')
+  // Packed meshes are already batched. Keep their quantization transforms intact.
+  if (parser.json.extensionsUsed?.includes('EXT_meshopt_compression')) {
+    return fit(scene, animations)
   }
-  return cache.get(url)
+  return normalize(scene, animations)
+}
+
+async function download(url, signal) {
+  const response = await fetch(url, {signal, priority: signal ? 'low' : 'high'})
+  if (!response.ok) throw new Error(`Model request failed (${response.status})`)
+  const bytes = await response.arrayBuffer()
+  signal?.throwIfAborted?.()
+  return parseModel(bytes)
+}
+
+// Cache templates only. An opened print takes over the pending download and
+// animates its own clone. Speculative work never drives the island loading UI.
+export function createModelCache(fetchModel = download) {
+  const cache = new Map()
+  const pending = new Set()
+  let queue = []
+
+  function start(url, controller) {
+    const task = fetchModel(url, controller?.signal)
+    const entry = {task, controller}
+    cache.set(url, entry)
+    task.then(model => { entry.model = model }, () => {
+      if (cache.get(url) === entry) cache.delete(url)
+    }).then(() => {
+      if (pending.delete(entry)) pump()
+    })
+    return entry
+  }
+
+  function pump() {
+    while (queue.length && pending.size < 2) {
+      const url = queue.shift()
+      if (cache.has(url)) continue
+      pending.add(start(url, new AbortController()))
+    }
+  }
+
+  function preload(urls) {
+    queue = [...new Set(urls)]
+    // Drop unused templates on leaving their island. Keep visited prints cached.
+    for (const [url, entry] of cache) {
+      if (!entry.controller || queue.includes(url)) continue
+      pending.delete(entry)
+      cache.delete(url)
+      if (!entry.model) entry.controller.abort()
+    }
+    pump()
+  }
+
+  function load(url) {
+    const entry = cache.get(url) ?? start(url)
+    entry.controller = null
+    return {model:entry.model, task:entry.task}
+  }
+
+  return {load, preload}
 }
 
 // Bake static parts into a single coordinate space. In an animated scene
@@ -55,7 +111,11 @@ export function normalize(source, animations = []) {
     source.traverse(o => { if (o.isMesh) parts.push(o) })
     batchParts(parts, result, true)
   }
-  // Fit every GLB to a unit footprint, centered on its base.
+  return fit(result, animations)
+}
+
+// Fit every GLB to a unit footprint, centered on its base.
+function fit(result, animations) {
   const bounds = new T.Box3().setFromObject(result)
   const center = bounds.getCenter(new T.Vector3())
   const size = bounds.getSize(new T.Vector3())
